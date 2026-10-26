@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#584332">
+<title>Cars 13: Bharat Open Roads</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="ui-open">
+<div id="bootError" class="boot-error hide" role="alert" aria-live="assertive"></div>
+<script>
+(()=>{const panel=document.getElementById("bootError"),show=message=>{panel.textContent="The game could not finish starting. "+message;panel.classList.remove("hide")};window.addEventListener("error",event=>{const file=event.target&&event.target.src;show(event.message||("Could not load "+(file||"a game script")+". Check that the project files are together and refresh."))},true);window.addEventListener("unhandledrejection",event=>show(String(event.reason&&event.reason.message||event.reason||"A startup task failed.")))})();
+</script>
+<div id="hud" class="hide">
+  <div><div id="spd">0<small>km/h</small></div><div id="gear">Gear 1</div></div>
+  <div id="right"><div id="lvl">Level 1</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div></div>
+</div>
+<div id="toast"></div>
+<button id="menuButton" class="menu-button hide" aria-label="Pause game" title="Pause game"><span></span><span></span></button>
+<button id="miniButton" class="hide" aria-label="Open navigation map"><canvas id="mini" width="140" height="140"></canvas></button>
+<div id="worldHint" class="world-hint hide" aria-live="polite">WASD to drive | E to exit when stopped | Keep left</div>
+<button id="interactButton" class="interact-button hide" type="button" aria-label="Exit car">EXIT CAR</button>
+<button id="runButton" class="run-button hide" type="button" aria-label="Hold to jog">HOLD TO JOG</button>
+
+<div class="ov hide" id="mapOv"><div class="card wide">
+  <canvas id="bigmap" width="600" height="600"></canvas>
+  <div class="map-legend"><span><i class="legend-mark undiscovered"></i>Undiscovered landmark</span><span><i class="legend-mark discovered"></i>Visited</span></div>
+  <div class="row"><button class="btn go" id="closeMap" aria-label="Close map">×</button></div>
+</div></div>
+<div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
+<div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
+<div class="ov garage-screen" id="garage">
+  <div id="vehicleStage" class="vehicle-stage" aria-label="Drag to rotate the car">
+    <div class="stage-caption"><span class="live-dot"></span> 360° VEHICLE VIEW <small>Drag left/right to orbit, up/down for top view</small></div>
+    <div class="stage-views" aria-label="Preset camera views">
+      <button type="button" data-view="front">Front</button><button type="button" data-view="front-left">Front L</button><button type="button" data-view="left">Left</button><button type="button" data-view="rear-left">Rear L</button><button type="button" data-view="rear">Rear</button><button type="button" data-view="rear-right">Rear R</button><button type="button" data-view="right">Right</button><button type="button" data-view="front-right">Front R</button><button type="button" data-view="top">Top</button>
+    </div>
+  </div>
+  <header class="garage-top">
+    <div class="brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
+    <nav class="mode-tabs" aria-label="Game sections">
+      <button class="tab active" id="tabGarage">Garage</button>
+      <button class="tab" id="mCareer">Career <small>Levels</small></button>
+      <button class="tab" id="mFree">Free drive</button>
+    </nav>
+    <div class="garage-balance"><small>CASH · RUPEES</small><b id="garageCash">₹0</b><span>BEST <b id="best">0</b> m</span></div>
+  </header>
+  <main class="garage-main">
+    <section class="garage-identity">
+      <div class="eyebrow">EXPLORE SURYANAGAR AND BEYOND</div><h1 id="carName">Street</h1>
+      <p id="carStats">Drive the left side of a connected Indian-inspired world</p>
+    </section>
+    <section class="garage-panel">
+      <section id="raceSelect" class="race-select hide" aria-label="Career race levels">
+        <div class="race-select-heading"><span class="eyebrow">C13 CAREER SERIES</span><h2>Pick your next race</h2><p>Race rivals, clear the course and earn your next grid spot.</p></div>
+        <div id="raceLevels" class="race-levels"></div>
+        <div class="race-car-note"><span class="live-dot"></span><span id="raceCarName">C13 Veloce RS</span><small>YOUR GRID CAR</small></div>
+      </section>
+      <div class="panel-heading"><div><span class="eyebrow">BUILD &amp; PERSONALIZE</span><h2 id="panelCarName">Make it yours</h2><p id="panelCarStats"></p></div><span class="panel-step" id="panelStep">01 / 08</span></div>
+      <div class="custom-section garage-collection"><h3>Car collection</h3>
+        <div class="car-carousel">
+          <button class="car-arrow" id="prevCar" type="button" aria-label="Previous car">&#8249;</button>
+          <div class="car-summary" aria-live="polite"><b id="catalogName"></b><span id="catalogType"></span><small id="catalogStep"></small></div>
+          <button class="car-arrow" id="nextCar" type="button" aria-label="Next car">&#8250;</button>
+        </div>
+        <button class="btn purchase" id="buyCar" type="button"></button>
+        <p id="note" class="garage-note" role="status" aria-live="polite"></p>
+      </div>
+      <div class="custom-section hide" id="veloceCustomization"><h3>C13 Veloce RS · Exterior setup</h3>
+        <div class="veloce-option-group"><b>Body paint</b><div class="swatches" id="velocePaintOptions" aria-label="C13 Veloce RS paint colors"></div><div class="option-list" id="veloceFinishOptions" aria-label="C13 Veloce RS paint finishes"></div></div>
+        <div class="veloce-option-group"><b>Racing decals</b><div class="option-list" id="veloceDecalOptions"></div></div>
+        <div class="veloce-option-group"><b>Tires</b><div class="option-list" id="veloceTireOptions"></div></div>
+        <div class="veloce-option-group"><b>Wheel design</b><div class="option-list" id="veloceWheelOptions"></div><div class="swatches" id="veloceWheelColorOptions" aria-label="C13 Veloce RS wheel colors"></div></div>
+        <div class="veloce-option-group"><b>Exterior mirrors</b><div class="option-list" id="veloceMirrorOptions"></div></div>
+      </div>
+      <div class="custom-section shared-custom-section"><h3>Paint</h3><div class="swatches" id="paintOptions" aria-label="Car paint colors"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Paint finish</h3><div class="option-list" id="paintFinishOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Glass tint</h3><div class="option-list" id="glassTintOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Decals</h3><div class="option-list" id="decalOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Wheel design</h3><div class="option-list" id="wheelStyleOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Rim color</h3><div class="swatches" id="wheelColorOptions" aria-label="Wheel finish colors"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Tire setup</h3><div class="option-list" id="tireOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Cabin trim</h3><div class="swatches" id="interiorColorOptions" aria-label="Interior colors"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Mirrors</h3><div class="option-list" id="mirrorOptions"></div></div>
+      <div class="custom-section shared-custom-section"><h3>Headlights</h3><div class="option-list" id="headlightOptions"></div></div>
+      <p class="garage-help">Drive: W / S and A / D · E exits when stopped. On foot: WASD to explore Indian landmarks, Shift to jog, E to re-enter. Drag the world to look around.</p>
+    </section>
+  </main>
+  <footer class="garage-footer"><div class="selected-mode"><span class="live-dot"></span><span id="modeLabel">CAREER MODE · LEVEL 1</span></div><button class="btn go" id="start">Start career <span aria-hidden="true">→</span></button></footer>
+</div>
+<div class="ov hide" id="pauseOv"><div class="card pause-card">
+  <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1><p>Your journey is paused.</p>
+  <div class="sound-control"><div><b>Engine sound</b><small>Adjust driving volume</small></div><button class="sound-toggle" id="soundToggle" aria-pressed="true">On</button></div>
+  <label class="volume-control" for="volume"><span>Volume</span><b id="volumeValue">35%</b><input id="volume" type="range" min="0" max="100" value="35"></label>
+  <div class="row pause-actions"><button class="btn go" id="resume">Resume journey</button><button class="btn" id="pauseGarage">Garage</button></div>
+</div></div>
+<div class="ov hide" id="over"><div class="card">
+  <h1 id="ot">Crashed</h1><p id="os"></p>
+  <div class="row"><button class="btn go" id="again">Drive again</button><button class="btn" id="toGarage">Garage</button></div>
+</div></div>
+<div class="ov hide race-complete" id="raceComplete" role="dialog" aria-modal="true" aria-labelledby="raceCompleteTitle">
+  <div class="race-complete-card">
+    <div class="celebration-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="race-medal" aria-hidden="true">★</div>
+    <p class="eyebrow" id="raceCompleteKicker">RACE FINISHED</p>
+    <h1 id="raceCompleteTitle">LEVEL 1 COMPLETE!</h1>
+    <p id="raceCompleteMessage">You crossed the finish line.</p>
+    <div class="race-reward"><span>CAREER REWARD</span><b id="raceReward">+₹500</b></div>
+    <div class="row race-complete-actions"><button class="btn go" id="raceNext">Next level</button><button class="btn" id="raceReplay">Race again</button><button class="btn" id="raceToGarage">Career garage</button></div>
+  </div>
+</div>
+<div id="raceCallout" class="race-callout hide" aria-live="assertive"></div>
+<div class="ov hide loading-screen" id="loadingOv" role="status" aria-live="polite" aria-busy="true">
+  <section class="loading-card" aria-label="Preparing the world">
+    <div class="loading-brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
+    <div class="loading-orbit" aria-hidden="true"><span></span><i></i></div>
+    <p class="eyebrow" id="loadingRegion">PREPARING SURYANAGAR</p>
+    <h1 id="loadingTitle">Building your world</h1>
+    <p class="loading-detail" id="loadingDetail">Getting the roads ready…</p>
+    <div class="loading-meter" id="loadingProgress" role="progressbar" aria-label="World generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loadingFill"></span></div>
+    <div class="loading-meta"><b id="loadingPercent">0%</b><span>WORLD GENERATION</span></div>
+    <div class="loading-footer"><i></i><span>Buildings · People · Traffic · Your car</span></div>
+  </section>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vehicle-system.js"></script>
+<script src="world-system.js"></script>
+<script src="veloce-rs-model.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# Cars 13: Bharat Open Roads
+
+A third-person open-world driving and walking game built with Three.js. Explore a connected Indian-inspired route from Suryanagar through the Konkan coast, Sahyadri Ghats, Deccan, Kutch, Kerala, Bengaluru, Jaipur and Chennai. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your garage cash. The economy uses Indian rupees and lakh/crore number grouping.
+
+## Controls
+- In a car: W / S accelerate and brake, A / D steer, E exits when stopped.
+- On foot: W / A / S / D move, hold Shift or the touch JOG button to jog, E returns to your car. Walk close to landmarks to discover them and earn rewards.
+- Drag the open world to orbit the third-person camera. Use the on-screen controls on touch devices.
+- Escape opens the pause menu. The map button opens the regional map.
+
+## Files
+- `index.html` — page structure
+- `style.css` — HUD, garage and menu styling
+- `game.js` — all game logic (driving, traffic, garage, career mode)
+- `world-system.js` — connected regions, Indian-inspired landmarks, roads, terrain and map
+- `vehicle-system.js` and `veloce-rs-model.js` — shared vehicle builder and Veloce model
+- `vendor/three.min.js`, `vendor/GLTFLoader.js` and `vendor/THREE-LICENSE.txt` — local Three.js r128 runtime, glTF loader and license
+
+## Open it in VS Code
+1. Unzip this folder anywhere on your computer.
+2. In VS Code: **File → Open Folder…** and select the `cars13-new` folder.
+3. Double-click `index.html` in the file explorer, then open it in your
+   browser to play — no build step or install needed.
+
+Optional but handy: install the **Live Server** extension in VS Code
+(Extensions panel → search "Live Server" → Install). Then right-click
+`index.html` → **Open with Live Server**. The page will auto-refresh
+every time you save a change, which is much faster while editing.
+
+## Where to make changes
+- Tweak car stats (top speed, acceleration, price) → the `CARS` array
+  near the top of `game.js`.
+- Change colors, fonts, button sizes → `style.css`.
+- Add menu text or buttons → `index.html`, then wire them up in
+  `game.js` (search for `getElementById`).
+
+## Vehicle visuals
+- `game.js` keeps the catalog, driving physics, garage selection, paint and
+  save data. Catalog records retain the original save-compatible fields and
+  also expose `id`, `name`, `category`, `price`, `bodyColor`, `paintType` and
+  `performanceStats`.
+- `vehicle-system.js` contains the shared wheel library and the visual model
+  adapter. The existing physics still receives `userData.wheels` entries with
+  `steering`, `spin`, `front` and `radius` handles.
+- A catalog entry can use a local glTF asset by assigning an `asset` object with
+  `url`, optional `targetSize` and `rotationY`, and explicit wheel node names
+  under `wheels`. The loader caches each parsed GLB; the procedural model stays
+  visible if loading fails. Do not set a URL until that model file is actually
+  included in the project. The current checkout has no bundled vehicle GLBs.
+- The project stays on Three.js r128. Keep local GLB paths relative to
+  `index.html`; use a local web server when testing a model because browsers
+  restrict file-based asset loading. The bundled runtime libraries keep the
+  world and garage available without a network connection.
+
+## Publishing back to GitHub
+Once you're happy with your changes, you can replace the contents of
+your `Cars-13` repo with the project files and the complete `vendor` folder
+(plus this README if you'd like) and push.
