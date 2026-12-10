@@ -6,8 +6,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#584332">
+<link rel="icon" href="data:,">
 <title>Cars 13: Bharat Open Roads</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="roadbook.css">
+<link rel="stylesheet" href="career.css">
 </head>
 <body class="ui-open">
 <div id="bootError" class="boot-error hide" role="alert" aria-live="assertive"></div>
@@ -15,51 +18,69 @@
 (()=>{const panel=document.getElementById("bootError"),show=message=>{panel.textContent="The game could not finish starting. "+message;panel.classList.remove("hide")};window.addEventListener("error",event=>{const file=event.target&&event.target.src;show(event.message||("Could not load "+(file||"a game script")+". Check that the project files are together and refresh."))},true);window.addEventListener("unhandledrejection",event=>show(String(event.reason&&event.reason.message||event.reason||"A startup task failed.")))})();
 </script>
 <div id="hud" class="hide">
-  <div><div id="spd">0<small>km/h</small></div><div id="gear">Gear 1</div></div>
-  <div id="right"><div id="lvl">Level 1</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div></div>
+  <div class="instruments"><div id="spd">0<small>km/h</small></div><div id="gear">Gear 1</div><div class="rev-track" aria-hidden="true"><i id="revs"></i></div></div>
+  <button type="button" id="cameraButton" title="Change driving camera (C)">Chase cam</button>
+  <div id="right"><div id="lvl">Level 1</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div><div id="raceClock" class="hide"><span id="raceClockLabel">Lap time</span><b id="raceClockValue">0:00.0</b><small id="raceSplit"></small></div></div>
 </div>
 <div id="toast"></div>
 <button id="menuButton" class="menu-button hide" aria-label="Pause game" title="Pause game"><span></span><span></span></button>
 <button id="miniButton" class="hide" aria-label="Open navigation map"><canvas id="mini" width="140" height="140"></canvas></button>
 <div id="worldHint" class="world-hint hide" aria-live="polite">WASD to drive | E to exit when stopped | Keep left</div>
+<div id="navHint" hidden><i id="navBearing" aria-hidden="true">↑</i><div><small id="navStep"></small><b id="navTarget"></b></div><strong id="navDistance"></strong></div>
 <button id="interactButton" class="interact-button hide" type="button" aria-label="Exit car">EXIT CAR</button>
 <button id="runButton" class="run-button hide" type="button" aria-label="Hold to jog">HOLD TO JOG</button>
 
-<div class="ov hide" id="mapOv"><div class="card wide">
-  <canvas id="bigmap" width="600" height="600"></canvas>
-  <div class="map-legend"><span><i class="legend-mark undiscovered"></i>Undiscovered landmark</span><span><i class="legend-mark discovered"></i>Visited</span></div>
-  <div class="row"><button class="btn go" id="closeMap" aria-label="Close map">×</button></div>
+<div class="ov hide" id="mapOv" role="dialog" aria-modal="true" aria-labelledby="roadbookTitle"><div class="card wide">
+  <header class="nav-header"><div><span class="nav-eyebrow">BHARAT OPEN ROADS</span><h2 id="roadbookTitle">Roadbook</h2></div><button type="button" id="closeMap" aria-label="Close roadbook">×</button></header>
+  <div class="nav-layout">
+    <div class="nav-chart"><canvas id="bigmap" width="600" height="600" aria-label="Map of Bharat Open Roads"></canvas>
+      <button type="button" id="mapScale">Regional map</button></div>
+    <div class="nav-options">
+      <div class="nav-tabs" aria-label="Route type"><button type="button" id="tourTab" aria-pressed="true">Checkpoint drives</button><button type="button" id="placeTab" aria-pressed="false">Destinations</button></div>
+      <label for="navChoice" id="navLabel">Choose a drive</label><select id="navChoice"></select>
+      <h3 id="navName"></h3><p id="navDescription"></p>
+      <div id="navPlan"></div>
+      <button type="button" class="nav-primary" id="navStart">Start drive</button>
+      <button type="button" id="navCancel" hidden>Clear active route</button>
+    </div>
+  </div>
 </div></div>
 <div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
 <div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
 <div class="ov garage-screen" id="garage">
   <div id="vehicleStage" class="vehicle-stage" aria-label="Drag to rotate the car">
-    <div class="stage-caption"><span class="live-dot"></span> 360° VEHICLE VIEW <small>Drag left/right to orbit, up/down for top view</small></div>
-    <div class="stage-views" aria-label="Preset camera views">
-      <button type="button" data-view="front">Front</button><button type="button" data-view="front-left">Front L</button><button type="button" data-view="left">Left</button><button type="button" data-view="rear-left">Rear L</button><button type="button" data-view="rear">Rear</button><button type="button" data-view="rear-right">Rear R</button><button type="button" data-view="right">Right</button><button type="button" data-view="front-right">Front R</button><button type="button" data-view="top">Top</button>
-    </div>
+    <label class="stage-views" for="showroomView"><span>Showroom camera</span>
+      <select id="showroomView"><option value="orbit">Auto orbit</option><option value="front">Front</option><option value="front-left">Front left</option><option value="left">Left</option><option value="rear-left">Rear left</option><option value="rear">Rear</option><option value="rear-right">Rear right</option><option value="right">Right</option><option value="front-right">Front right</option><option value="top">Top</option><option value="manual" hidden>Manual orbit</option></select>
+    </label>
   </div>
   <header class="garage-top">
     <div class="brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
     <nav class="mode-tabs" aria-label="Game sections">
       <button class="tab active" id="tabGarage">Garage</button>
-      <button class="tab" id="mCareer">Career <small>Levels</small></button>
+      <button class="tab" id="mCareer">Career</button>
       <button class="tab" id="mFree">Free drive</button>
     </nav>
     <div class="garage-balance"><small>CASH · RUPEES</small><b id="garageCash">₹0</b><span>BEST <b id="best">0</b> m</span></div>
   </header>
   <main class="garage-main">
     <section class="garage-identity">
-      <div class="eyebrow">EXPLORE SURYANAGAR AND BEYOND</div><h1 id="carName">Street</h1>
+      <h1 id="carName">C13 Veloce RS</h1>
       <p id="carStats">Drive the left side of a connected Indian-inspired world</p>
     </section>
     <section class="garage-panel">
+      <section id="driveBrief" class="hide" aria-label="Free drive">
+        <span class="eyebrow">Bharat Open Roads</span><h2>Free drive</h2>
+        <p>Start in Suryanagar. Open the map to choose a destination or take a checkpoint drive.</p>
+        <dl class="trip-facts"><div><dt>Departure</dt><dd>Suryanagar</dd></div><div><dt>Vehicle</dt><dd id="tripCar"></dd></div><div><dt>Places discovered</dt><dd id="tripPlaces"></dd></div><div><dt>Longest drive</dt><dd id="tripBest"></dd></div></dl>
+        <button id="tripGarage" class="btn" type="button">Change vehicle</button>
+      </section>
       <section id="raceSelect" class="race-select hide" aria-label="Career race levels">
-        <div class="race-select-heading"><span class="eyebrow">C13 CAREER SERIES</span><h2>Pick your next race</h2><p>Race rivals, clear the course and earn your next grid spot.</p></div>
+        <div class="race-select-heading"><span class="eyebrow">C13 CAREER SERIES</span><h2>Pick your next race</h2><div class="race-format" role="group" aria-label="Event format"><button id="circuitFormat" type="button" aria-pressed="true">Circuit race</button><button id="trialFormat" type="button" aria-pressed="false">Solo time trial</button></div><p id="raceFormatHelp">Finish a circuit race to unlock the next event.</p></div>
         <div id="raceLevels" class="race-levels"></div>
         <div class="race-car-note"><span class="live-dot"></span><span id="raceCarName">C13 Veloce RS</span><small>YOUR GRID CAR</small></div>
       </section>
-      <div class="panel-heading"><div><span class="eyebrow">BUILD &amp; PERSONALIZE</span><h2 id="panelCarName">Make it yours</h2><p id="panelCarStats"></p></div><span class="panel-step" id="panelStep">01 / 08</span></div>
+      <div class="panel-heading"><div><span class="eyebrow">Vehicle setup</span><h2 id="panelCarName">C13 Veloce RS</h2></div><span class="panel-step" id="panelStep"></span></div>
+      <dl class="performance" id="panelCarStats"><div><dt>Top speed</dt><dd id="statSpeed"></dd><i></i></div><div><dt>Acceleration</dt><dd id="statAccel"></dd><i></i></div><div><dt>Handling</dt><dd id="statHandling"></dd><i></i></div></dl>
       <div class="custom-section garage-collection"><h3>Car collection</h3>
         <div class="car-carousel">
           <button class="car-arrow" id="prevCar" type="button" aria-label="Previous car">&#8249;</button>
@@ -92,7 +113,8 @@
   <footer class="garage-footer"><div class="selected-mode"><span class="live-dot"></span><span id="modeLabel">CAREER MODE · LEVEL 1</span></div><button class="btn go" id="start">Start career <span aria-hidden="true">→</span></button></footer>
 </div>
 <div class="ov hide" id="pauseOv"><div class="card pause-card">
-  <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1><p>Your journey is paused.</p>
+  <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1>
+  <dl class="control-list"><div><dt>Drive / walk</dt><dd>WASD / arrows</dd></div><div><dt>Cycle camera</dt><dd>C</dd></div><div><dt>Roadbook</dt><dd>M</dd></div><div><dt>Enter / exit car</dt><dd>E</dd></div></dl>
   <div class="sound-control"><div><b>Engine sound</b><small>Adjust driving volume</small></div><button class="sound-toggle" id="soundToggle" aria-pressed="true">On</button></div>
   <label class="volume-control" for="volume"><span>Volume</span><b id="volumeValue">35%</b><input id="volume" type="range" min="0" max="100" value="35"></label>
   <div class="row pause-actions"><button class="btn go" id="resume">Resume journey</button><button class="btn" id="pauseGarage">Garage</button></div>
@@ -108,6 +130,7 @@
     <p class="eyebrow" id="raceCompleteKicker">RACE FINISHED</p>
     <h1 id="raceCompleteTitle">LEVEL 1 COMPLETE!</h1>
     <p id="raceCompleteMessage">You crossed the finish line.</p>
+    <div class="race-timing-results"><div><small>Total time</small><b id="raceTotal"></b></div><div><small>Fastest lap</small><b id="raceFastest"></b></div><div><small>Personal best</small><b id="racePersonal"></b></div></div>
     <div class="race-reward"><span>CAREER REWARD</span><b id="raceReward">+₹500</b></div>
     <div class="row race-complete-actions"><button class="btn go" id="raceNext">Next level</button><button class="btn" id="raceReplay">Race again</button><button class="btn" id="raceToGarage">Career garage</button></div>
   </div>
@@ -130,7 +153,9 @@
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vehicle-system.js"></script>
 <script src="world-system.js"></script>
+<script src="roadbook.js"></script>
 <script src="veloce-rs-model.js"></script>
+<script src="race-timing.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

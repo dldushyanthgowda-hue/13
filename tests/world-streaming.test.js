@@ -1,0 +1,88 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const path=require("node:path");
+const THREE=require("../vendor/three.min.js");
+const noop=()=>{};
+const paint=new Proxy({}, {get:()=>noop});
+const context={window:{},document:{createElement:()=>({getContext:()=>paint})}};
+for(const file of ["vehicle-system.js","world-system.js"]){
+  const filename=path.join(__dirname,"..",file);
+  vm.runInNewContext(fs.readFileSync(filename,"utf8"),context,{filename});
+}
+const scene=new THREE.Scene();
+const systems=context.window;
+const world=systems.C13WorldSystem.create(THREE,scene);
+const collider=systems.C13VehicleSystem.Collision;
+
+function contains(s,x,z,pad){
+  if(s.passage)return false;
+  const dx=x-s.x,dz=z-s.z;
+  if(s.radius)return dx*dx+dz*dz<(s.radius+pad)**2;
+  const angle=s.angle||0,cos=Math.cos(angle),sin=Math.sin(angle);
+  return Math.abs(dx*cos-dz*sin)<s.w/2+pad&&Math.abs(dx*sin+dz*cos)<s.d/2+pad;
+}
+
+test("spatial queries match world solids across city, highway and bin boundaries",()=>{
+  for(const [i,s] of world.solids.entries()){
+    for(const pad of [0,1.5,21]){
+      const x=s.x+Math.cos(i)*pad,z=s.z+Math.sin(i)*pad;
+      assert.equal(world.solidAt(x,z,pad),world.solids.some(other=>contains(other,x,z,pad)));
+    }
+  }
+  for(const s of world.solids.filter((_,i)=>i%93===0)){
+    const from={x:s.x-74,z:s.z+12,angle:0.23,halfLength:2.3,halfWidth:1.2};
+    const to={...from,x:s.x+38,z:s.z-6,angle:-0.17};
+    let first=null;
+    for(const other of world.solids){
+      if(other.passage)continue;
+      // Reject only solids whose bounding disk is outside the entire journey.
+      const reach=120+(other.radius||Math.hypot(other.w,other.d)/2);
+      if(Math.hypot(other.x-from.x,other.z-from.z)>reach)continue;
+      let t;
+      if(other.radius)t=collider.sweptCircle(from,to,other);
+      else{
+        const wall={x:other.x,z:other.z,halfLength:other.d/2,halfWidth:other.w/2,angle:-(other.angle||0)};
+        t=collider.sweptBoxes(from,to,wall,wall);
+      }
+      if(t!==null&&(first===null||t<first))first=t;
+    }
+    assert.equal(world.vehicleSolidSweep(from,to),first);
+  }
+});
+
+test("every region becomes visible on arrival and distant scenery drops out",()=>{
+  for(const city of world.cities){
+    world.setVisible(true,city.x,city.z,592);
+    assert.ok(world.root.getObjectByName(city.name).visible);
+    assert.ok(world.root.children.some(group=>!group.visible));
+  }
+  for(const [index,road] of world.highways.entries()){
+    world.setVisible(true,(road.a.x+road.b.x)/2,(road.a.z+road.b.z)/2,592);
+    assert.ok(world.root.getObjectByName("Highway "+(index+1)).visible);
+  }
+  world.setVisible(false);
+  assert.equal(world.root.visible,false);
+});
+
+test("free-drive daylight follows the camera and restores showroom lights",()=>{
+  const sun=new THREE.DirectionalLight(0xffd39b);
+  const fill=new THREE.HemisphereLight(0xffe4bd,0x66523c);
+  const camera=new THREE.PerspectiveCamera();
+  scene.fog=new THREE.Fog(0xffffff,100,560);
+  camera.position.set(952,4,1680);
+  const original=sun.position.clone();
+  const daylight=systems.C13WorldSystem.createDaylight(THREE,scene,sun,fill);
+  daylight(true,1,camera,"coastal");
+  const sky=scene.getObjectByName("Open road sky");
+  assert.ok(sky.visible&&sky.position.equals(camera.position));
+  const firstColor=sun.color.getHex();
+  daylight(true,270,camera,"alpine");
+  assert.notEqual(sun.color.getHex(),firstColor);
+  daylight(false,0,camera);
+  assert.equal(sky.visible,false);
+  assert.ok(sun.position.equals(original));
+  assert.equal(sun.color.getHex(),0xffd39b);
+  assert.equal(fill.color.getHex(),0xffe4bd);
+});

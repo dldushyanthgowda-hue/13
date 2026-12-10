@@ -60,10 +60,22 @@
 
   function create(THREE, scene) {
     const root = new THREE.Group(); root.name = "Procedural Open World"; scene.add(root);
-    const materialCache = new Map(), geometryCache = new Map(), seedFor = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)} return h>>>0 };
+    const regions = new Map();
+    let region;
+    function selectRegion(name) {
+      if (!regions.has(name)) {
+        const group = new THREE.Group();
+        group.name = name;
+        regions.set(name, group);
+        root.add(group);
+      }
+      region = regions.get(name);
+    }
+
+    const materialCache = new Map(), seedFor = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)} return h>>>0 };
     const rngFor = seed => () => { seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296 };
     const mat = (key, color, opts={}) => { if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness:.92,...opts})); return materialCache.get(key) };
-    const mesh = (geo, material, x=0,y=0,z=0) => { const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);root.add(m);return m };
+    const mesh = (geo, material, x=0,y=0,z=0) => { const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);region.add(m);return m };
     const cities = CITY_CONFIGS.map(c=>({...c,landmarks:c.landmarks.map(l=>({...l,worldX:c.x+l.x,worldZ:c.z+l.z}))}));
     const highways=[]; const solids=[]; const waterSurfaces=[]; const waterRects=[];
     const localSolid=(x,z,angle,ox,oz,w,d)=>solids.push({x:x+Math.cos(angle)*ox+Math.sin(angle)*oz,z:z-Math.sin(angle)*ox+Math.cos(angle)*oz,w,d,angle});
@@ -139,7 +151,7 @@
           const angle=roadFacingAngle(c,c.x+lx,c.z+lz)+(random()-.5)*.12,hw=width/2+4,hd=depth/2+4,ca=Math.cos(angle),sa=Math.sin(angle),corners=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,z])=>[lx+x*ca+z*sa,lz-x*sa+z*ca]);
           if(corners.some(([x,z])=>!pointInPolygon(x,z,district.outline)))continue;
           const x=c.x+lx,z=c.z+lz;if(roadOverlapsSurya(c,x,z,width/2+3,depth/2+3,angle))continue;
-          const radius=Math.hypot(width,depth)/2+5;if(solids.some(s=>{if(s.passage)return false;const dx=x-s.x,dz=z-s.z;if(s.radius)return dx*dx+dz*dz<(s.radius+radius)*(s.radius+radius);return Math.abs(dx)<s.w/2+radius&&Math.abs(dz)<s.d/2+radius}))continue;
+          const radius=Math.hypot(width,depth)/2+5;if(nearbySolids(x-radius,z-radius,x+radius,z+radius).some(s=>{const dx=x-s.x,dz=z-s.z;if(s.radius)return dx*dx+dz*dz<(s.radius+radius)*(s.radius+radius);return Math.abs(dx)<s.w/2+radius&&Math.abs(dz)<s.d/2+radius}))continue;
           const extX=Math.abs(ca)*width/2+Math.abs(sa)*depth/2,extZ=Math.abs(sa)*width/2+Math.abs(ca)*depth/2;
           if(plots.some(p=>Math.abs(p.x-x)<Math.max(29,p.extX+extX+4)&&Math.abs(p.z-z)<Math.max(29,p.extZ+extZ+4)))continue;
           const footprint=choices[district.id][Math.floor(random()*choices[district.id].length)],height=district.id==="traditional"?5.5+random()*9:district.id==="market"?5.5+random()*12:district.id==="business"?24+random()*42:district.id==="apartments"?14+random()*27:district.id==="lakeside"?(random()<.16?16+random()*12:5.5+random()*8):5.5+random()*17;
@@ -238,7 +250,7 @@
       const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(c.size/c.blockSize,c.size/c.blockSize);texture.anisotropy=2;return texture;
     }
     function createCityGround(c) {
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(c.size,c.size),new THREE.MeshLambertMaterial({map:cityTexture(c)}));m.rotation.x=-Math.PI/2;m.position.set(c.x,-.008,c.z);m.name=c.name+" road grid";root.add(m);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(c.size,c.size),new THREE.MeshLambertMaterial({map:cityTexture(c)}));m.rotation.x=-Math.PI/2;m.position.set(c.x,-.008,c.z);m.name=c.name+" road grid";region.add(m);
     }
     function ribbonGeometry(points,width,y,sideOffset=0){
       const positions=[],indices=[];
@@ -251,14 +263,14 @@
     }
     function createSuryanagarLake(c){
       const pts=c.layout.lake,shape=new THREE.Shape();pts.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const waterGeo=new THREE.ShapeGeometry(shape);waterGeo.rotateX(-Math.PI/2);
-      const water=new THREE.Mesh(waterGeo,mat("Suryanagar lake water",0x397f91,{roughness:.27,metalness:.08}));water.position.set(c.x,.018,c.z);water.name="Suryanagar Kere Lake";root.add(water);waterSurfaces.push(water);waterRects.push({poly:pts.map(([x,z])=>({x:c.x+x,z:c.z+z}))});
+      const water=new THREE.Mesh(waterGeo,mat("Suryanagar lake water",0x397f91,{roughness:.27,metalness:.08}));water.position.set(c.x,.018,c.z);water.name="Suryanagar Kere Lake";region.add(water);waterSurfaces.push(water);waterRects.push({poly:pts.map(([x,z])=>({x:c.x+x,z:c.z+z}))});
       const shoreShape=new THREE.Shape();const outer=pts.map(([x,z])=>{const k=1.045;return[x*k,-z*k]});outer.forEach(([x,z],i)=>i?shoreShape.lineTo(x,z):shoreShape.moveTo(x,z));shoreShape.closePath();
-      const hole=new THREE.Path();pts.slice().reverse().forEach(([x,z],i)=>i?hole.lineTo(x,-z):hole.moveTo(x,-z));hole.closePath();shoreShape.holes.push(hole);const shore=new THREE.Mesh(new THREE.ShapeGeometry(shoreShape),mat("Suryanagar lake shore",0xb7aa87));shore.geometry.rotateX(-Math.PI/2);shore.position.set(c.x,.006,c.z);root.add(shore);
+      const hole=new THREE.Path();pts.slice().reverse().forEach(([x,z],i)=>i?hole.lineTo(x,-z):hole.moveTo(x,-z));hole.closePath();shoreShape.holes.push(hole);const shore=new THREE.Mesh(new THREE.ShapeGeometry(shoreShape),mat("Suryanagar lake shore",0xb7aa87));shore.geometry.rotateX(-Math.PI/2);shore.position.set(c.x,.006,c.z);region.add(shore);
     }
     function createSuryanagarRoads(c){
       const yellow=[],white=[],dummy=new THREE.Object3D(),asphalt=mat("Suryanagar asphalt",0x393c3c),sidewalk=mat("Suryanagar sidewalk",0xb2a994),markYellow=mat("Suryanagar lane yellow",0xe4be59),markWhite=mat("Suryanagar lane white",0xe6e1d6);
       for(const road of c.layout.runtimeRoads){
-        const group=new THREE.Group();group.name="Suryanagar road: "+road.name;root.add(group);
+        const group=new THREE.Group();group.name="Suryanagar road: "+road.name;region.add(group);
         for(const side of [-1,1]){const geo=ribbonGeometry(road.samples,road.sidewalk,.023,side*(road.width/2+road.sidewalk/2)),walk=new THREE.Mesh(geo,sidewalk);walk.name=road.name+" sidewalk";group.add(walk)}
         const deck=new THREE.Mesh(ribbonGeometry(road.samples,road.width,.045),asphalt);deck.name=road.name+" asphalt";group.add(deck);
         if(road.width>=23){
@@ -268,11 +280,11 @@
           }
         }
       }
-      if(yellow.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.17,.035,7),markYellow,yellow.length);yellow.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar broken center lines";root.add(lines)}
-      if(white.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.03,4.2),markWhite,white.length);white.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar lane dividers";root.add(lines)}
+      if(yellow.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.17,.035,7),markYellow,yellow.length);yellow.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar broken center lines";region.add(lines)}
+      if(white.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.03,4.2),markWhite,white.length);white.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar lane dividers";region.add(lines)}
     }
     function highwayStrip(a,b,index) {
-      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,group=new THREE.Group();group.position.set(mx,.035,mz);group.rotation.y=angle;root.add(group);
+      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,group=new THREE.Group();group.position.set(mx,.035,mz);group.rotation.y=angle;region.add(group);
       const roadMat=mat("highway",0x30343a),edgeMat=mat("shoulder",0x717674),paint=mat("lane paint",0xe6e0ce),yellow=mat("center paint",0xe2c76b);
       const deck=new THREE.Mesh(new THREE.BoxGeometry(28,.18,len+3),roadMat);group.add(deck);
       for(const x of [-15.2,15.2]){const edge=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,len+3),edgeMat);edge.position.set(x,-.015,0);group.add(edge)}
@@ -282,17 +294,17 @@
       const route={a,b,len,angle,group,feature:index===0?"bridge":index===1?"tunnel":null};highways.push(route);return route;
     }
     function signBoard(c, x,z, angle, label) {
-      const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=angle;root.add(group);
+      const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=angle;region.add(group);
       const postMat=mat("sign steel",0x565e60),boardMat=mat("sign green",0x164c3b),txt=document.createElement("canvas");txt.width=512;txt.height=128;const ctx=txt.getContext("2d");ctx.fillStyle="#164c3b";ctx.fillRect(0,0,512,128);ctx.strokeStyle="#e9e3ce";ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);ctx.fillStyle="#f49b43";ctx.fillRect(20,29,62,14);ctx.fillStyle="#fffaf0";ctx.fillRect(20,43,62,14);ctx.fillStyle="#43865e";ctx.fillRect(20,57,62,14);ctx.strokeStyle="#315d82";ctx.lineWidth=2;ctx.beginPath();ctx.arc(51,50,6,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fbf4dc";ctx.font="bold 26px Arial";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(label.slice(0,29),100,64);
       const postGeo=new THREE.CylinderGeometry(.13,.19,6,8),post=new THREE.Mesh(postGeo,postMat);post.position.set(0,3,0);group.add(post);const board=new THREE.Mesh(new THREE.PlaneGeometry(18,4.5),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(txt),side:THREE.DoubleSide}));board.position.set(0,6.6,0);group.add(board);
     }
     function routeFurniture(r, i) {
       for(const t of [.28,.72]){const direction=t<.5?1:-1,signX=direction*30*Math.cos(r.angle),signZ=-direction*30*Math.sin(r.angle),x=r.a.x+(r.b.x-r.a.x)*t+signX,z=r.a.z+(r.b.z-r.a.z)*t+signZ;signBoard(cities[Math.min(i+1,cities.length-1)],x,z,r.angle,"BHARAT "+String(i+1).padStart(2,"0")+"  ->  "+(t<.5?cities[i+1]:cities[i]).name);}
       // Shallow rural interchanges: a short exit lane meets the local grid before the city centre.
-      for(const t of [.17,.83]){const px=r.a.x+(r.b.x-r.a.x)*t,pz=r.a.z+(r.b.z-r.a.z)*t;for(const side of [-1,1]){const branch=new THREE.Mesh(new THREE.BoxGeometry(10,.13,56),mat("ramp asphalt",0x45494b));branch.position.set(px+side*31,.12,pz);branch.rotation.y=r.angle;root.add(branch)}}
+      for(const t of [.17,.83]){const px=r.a.x+(r.b.x-r.a.x)*t,pz=r.a.z+(r.b.z-r.a.z)*t;for(const side of [-1,1]){const branch=new THREE.Mesh(new THREE.BoxGeometry(10,.13,56),mat("ramp asphalt",0x45494b));branch.position.set(px+side*31,.12,pz);branch.rotation.y=r.angle;region.add(branch)}}
     }
     function createBridge(r) {
-      const g=new THREE.Group();g.position.set((r.a.x+r.b.x)/2,-.28,(r.a.z+r.b.z)/2);g.rotation.y=r.angle;root.add(g);
+      const g=new THREE.Group();g.position.set((r.a.x+r.b.x)/2,-.28,(r.a.z+r.b.z)/2);g.rotation.y=r.angle;region.add(g);
       const water=mesh(new THREE.PlaneGeometry(150,400),mat("coastal channel",0x367f9a,{roughness:.32,metalness:.08}));water.rotation.x=-Math.PI/2;water.position.set(g.position.x,-.29,g.position.z);water.rotation.z=0;waterSurfaces.push(water);
       const railMat=mat("bridge rail",0xb4bbb8),pierMat=mat("bridge pier",0x777e7b);
       for(const x of [-16,16]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.7,1.2,350),railMat);rail.position.set(x,.82,0);g.add(rail);localSolid(g.position.x,g.position.z,r.angle,x,0,.9,350)}
@@ -304,7 +316,7 @@
     function createTunnel(r) {
       const t=.50,x=r.a.x+(r.b.x-r.a.x)*t,z=r.a.z+(r.b.z-r.a.z)*t,angle=r.angle;
       for(const side of [-1,1]){
-        const portal=new THREE.Group();portal.position.set(x+Math.sin(angle)*side*18,0,z+Math.cos(angle)*side*18);portal.rotation.y=angle;root.add(portal);
+        const portal=new THREE.Group();portal.position.set(x+Math.sin(angle)*side*18,0,z+Math.cos(angle)*side*18);portal.rotation.y=angle;region.add(portal);
         for(const edge of [-1,1])localSolid(portal.position.x,portal.position.z,angle,edge*17.5,1.5,4,3);
         const outer=new THREE.Shape();outer.moveTo(-21,0);outer.lineTo(-21,14);outer.quadraticCurveTo(0,22,21,14);outer.lineTo(21,0);outer.closePath();const hole=new THREE.Path();hole.moveTo(-14,0);hole.lineTo(-14,10);hole.quadraticCurveTo(0,17,14,10);hole.lineTo(14,0);hole.closePath();outer.holes.push(hole);
         const geo=new THREE.ExtrudeGeometry(outer,{depth:3,bevelEnabled:false,curveSegments:8}),rock=new THREE.Mesh(geo,mat("tunnel stone",0x646c67));portal.add(rock);
@@ -332,7 +344,7 @@
       const tropical=c.biome==="green"||c.biome==="coastal",fronds=tropical?8:1,barkGeo=tropical?new THREE.CylinderGeometry(.16,.28,1,7):trunkGeo,canopyGeo=tropical?new THREE.ConeGeometry(.62,4.7,5):sharedTreeGeo;
       const trunk=new THREE.InstancedMesh(barkGeo,mat("tree bark "+c.biome,0x70573d),positions.length),leaf=new THREE.InstancedMesh(canopyGeo,mat("tree canopy "+c.biome,c.biome==="desert"?0x777347:c.biome==="alpine"?0x466b4e:c.biome==="coastal"?0x497b63:c.biome==="green"?0x2e6d45:0x347347),positions.length*fronds),o=new THREE.Object3D();
       positions.forEach((p,i)=>{o.position.set(p.x,tropical?p.s*3.9:p.s*.54,p.z);o.scale.set(tropical?p.s*.62:p.s,tropical?p.s*7.8:p.s*1.1,tropical?p.s*.62:p.s);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
-        for(let f=0;f<fronds;f++){const a=f*Math.PI*2/fronds;if(tropical){o.position.set(p.x+Math.cos(a)*p.s*1.35,p.s*7.1,p.z+Math.sin(a)*p.s*1.35);o.scale.set(p.s*1.15,p.s*1.8,p.s*1.15);o.rotation.set(0,a,Math.PI/2+.18)}else{o.position.set(p.x,p.s*2.0,p.z);o.scale.set(p.s*2.3,p.s*2.8,p.s*2.3);o.rotation.set(0,0,0)}o.updateMatrix();leaf.setMatrixAt(i*fronds+f,o.matrix)}solids.push({x:p.x,z:p.z,radius:(c.id==="metro"?.52:.32)*p.s})});root.add(trunk,leaf);
+        for(let f=0;f<fronds;f++){const a=f*Math.PI*2/fronds;if(tropical){o.position.set(p.x+Math.cos(a)*p.s*1.35,p.s*7.1,p.z+Math.sin(a)*p.s*1.35);o.scale.set(p.s*1.15,p.s*1.8,p.s*1.15);o.rotation.set(0,a,Math.PI/2+.18)}else{o.position.set(p.x,p.s*2.0,p.z);o.scale.set(p.s*2.3,p.s*2.8,p.s*2.3);o.rotation.set(0,0,0)}o.updateMatrix();leaf.setMatrixAt(i*fronds+f,o.matrix)}solids.push({x:p.x,z:p.z,radius:(c.id==="metro"?.52:.32)*p.s})});region.add(trunk,leaf);
     }
     function createHills(c,count,scale=1) {
       const random=rngFor(seedFor(c.id+"terrain")),rock=mat("terrain "+c.terrainStyle,c.biome==="desert"?0xad895c:c.biome==="alpine"?0x68776c:c.biome==="coastal"?0x697d68:0x657d65,{flatShading:true});
@@ -341,8 +353,8 @@
         const rings=9,sides=24,verts=[],indices=[];
         for(let ring=0;ring<=rings;ring++){const u=ring/rings,fall=(1-u)*(1-u)*(1+2*u);for(let j=0;j<sides;j++){const ang=j*Math.PI*2/sides,noise=1+.11*Math.sin(ang*3+h)*Math.cos(u*5+h),rad=radius*u*noise,y=height*fall*(.87+.13*Math.sin(ang*4+h));verts.push(cx+Math.cos(ang)*rad,y,cz+Math.sin(ang)*rad)}}
         for(let ring=0;ring<rings;ring++)for(let j=0;j<sides;j++){const a0=ring*sides+j,b0=ring*sides+(j+1)%sides,c0=(ring+1)*sides+j,d0=(ring+1)*sides+(j+1)%sides;indices.push(a0,c0,b0,b0,c0,d0)}
-        const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,rock));
-        if(c.terrainStyle==="mountain"&&h%2===0){const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.19,height*.13,7),mat("snow cap",0xd6d7d2));cap.position.set(cx,height*.87,cz);cap.scale.set(1,.55,1);root.add(cap)}
+        const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();region.add(new THREE.Mesh(geo,rock));
+        if(c.terrainStyle==="mountain"&&h%2===0){const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.19,height*.13,7),mat("snow cap",0xd6d7d2));cap.position.set(cx,height*.87,cz);cap.scale.set(1,.55,1);region.add(cap)}
       }
     }
     function createCoastline(c) {
@@ -351,19 +363,19 @@
       waterRects.push({x:waterX,z:c.z,hw:halfW,hd:halfD});
       const water=mesh(new THREE.PlaneGeometry(halfW*2,halfD*2),mat("regional sea",0x367f9a,{roughness:.31,metalness:.1}));water.rotation.x=-Math.PI/2;water.position.set(waterX,.012,c.z);
       const sand=mesh(new THREE.PlaneGeometry(25,halfD*2),mat("coastal sand",0xd0b881));sand.rotation.x=-Math.PI/2;sand.position.set(waterX+halfW+12,-.001,c.z);
-      for(let i=0;i<6;i++){const foam=new THREE.Mesh(new THREE.BoxGeometry(2,.025,halfD*1.7),mat("shore foam",0xc6e5df));foam.position.set(waterX+halfW-1-i*2,.017,c.z);root.add(foam)}
+      for(let i=0;i<6;i++){const foam=new THREE.Mesh(new THREE.BoxGeometry(2,.025,halfD*1.7),mat("shore foam",0xc6e5df));foam.position.set(waterX+halfW-1-i*2,.017,c.z);region.add(foam)}
     }
     function waterAtPoint(x,z){return waterRects.some(w=>w.poly?pointInPolygon(x,z,w.poly.map(p=>[p.x,p.z])):Math.abs(x-w.x)<w.hw&&Math.abs(z-w.z)<w.hd)}
     function createSuryanagarPark(c){
-      const zone=c.layout.districts.find(d=>d.id==="lakeside"),shape=new THREE.Shape();zone.outline.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const lawn=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat("Suryanagar lakeside lawns",0x587b50));lawn.geometry.rotateX(-Math.PI/2);lawn.position.set(c.x,-.004,c.z);lawn.name="Kere lakeside park grounds";root.add(lawn);
-      const lake=c.layout.lake,center=lake.reduce((a,p)=>[a[0]+p[0]/lake.length,a[1]+p[1]/lake.length],[0,0]),pathPoints=lake.map(([x,z])=>({x:c.x+center[0]+(x-center[0])*1.11,z:c.z+center[1]+(z-center[1])*1.11}));pathPoints.push(pathPoints[0]);const path=new THREE.Mesh(ribbonGeometry(pathPoints,4,.032),mat("Suryanagar lakeside walk",0xd2c4a3));path.name="Kere Lake walking path";root.add(path);
+      const zone=c.layout.districts.find(d=>d.id==="lakeside"),shape=new THREE.Shape();zone.outline.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const lawn=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat("Suryanagar lakeside lawns",0x587b50));lawn.geometry.rotateX(-Math.PI/2);lawn.position.set(c.x,-.004,c.z);lawn.name="Kere lakeside park grounds";region.add(lawn);
+      const lake=c.layout.lake,center=lake.reduce((a,p)=>[a[0]+p[0]/lake.length,a[1]+p[1]/lake.length],[0,0]),pathPoints=lake.map(([x,z])=>({x:c.x+center[0]+(x-center[0])*1.11,z:c.z+center[1]+(z-center[1])*1.11}));pathPoints.push(pathPoints[0]);const path=new THREE.Mesh(ribbonGeometry(pathPoints,4,.032),mat("Suryanagar lakeside walk",0xd2c4a3));path.name="Kere Lake walking path";region.add(path);
       const benchMat=mat("Suryanagar park benches",0x76573b),legMat=mat("Suryanagar bench iron",0x343b3d);
-      for(let i=0;i<8;i++){const j=Math.floor(i/8*lake.length),p=lake[j],q=lake[(j+1)%lake.length],x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,angle=Math.atan2(q[0]-p[0],q[1]-p[1]),g=new THREE.Group();g.position.set(c.x+center[0]+(x-center[0])*1.1,.035,c.z+center[1]+(z-center[1])*1.1);g.rotation.y=angle;const seat=new THREE.Mesh(new THREE.BoxGeometry(4,.28,.72),benchMat);seat.position.y=.62;g.add(seat);for(const sx of [-1.55,1.55]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,.62),legMat);leg.position.set(sx,.31,0);g.add(leg)}root.add(g);solids.push({x:g.position.x,z:g.position.z,w:4.5,d:1.4,angle})}
+      for(let i=0;i<8;i++){const j=Math.floor(i/8*lake.length),p=lake[j],q=lake[(j+1)%lake.length],x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,angle=Math.atan2(q[0]-p[0],q[1]-p[1]),g=new THREE.Group();g.position.set(c.x+center[0]+(x-center[0])*1.1,.035,c.z+center[1]+(z-center[1])*1.1);g.rotation.y=angle;const seat=new THREE.Mesh(new THREE.BoxGeometry(4,.28,.72),benchMat);seat.position.y=.62;g.add(seat);for(const sx of [-1.55,1.55]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,.62),legMat);leg.position.set(sx,.31,0);g.add(leg)}region.add(g);solids.push({x:g.position.x,z:g.position.z,w:4.5,d:1.4,angle})}
     }
     function createPark(c) {
       if(c.layout){createSuryanagarPark(c);return}
       if(!c.parkStyle)return;
-      const off=c.parkStyle==="lookout"?{x:c.blockSize*.5,z:-c.blockSize*4.5}:c.parkStyle==="yard"?{x:-c.blockSize*4.5,z:c.blockSize*4.5}:{x:-c.blockSize*4.5,z:-c.blockSize*4.5},size=c.blockSize-14,x=c.x+off.x,z=c.z+off.z,g=new THREE.Group();g.position.set(x,.025,z);root.add(g);
+      const off=c.parkStyle==="lookout"?{x:c.blockSize*.5,z:-c.blockSize*4.5}:c.parkStyle==="yard"?{x:-c.blockSize*4.5,z:c.blockSize*4.5}:{x:-c.blockSize*4.5,z:-c.blockSize*4.5},size=c.blockSize-14,x=c.x+off.x,z=c.z+off.z,g=new THREE.Group();g.position.set(x,.025,z);region.add(g);
       const ground=new THREE.Mesh(new THREE.PlaneGeometry(size,size),mat("park grass",0x497b4a));ground.rotation.x=-Math.PI/2;g.add(ground);
       const pathMat=mat("park path",0xc2b99f),path1=new THREE.Mesh(new THREE.PlaneGeometry(size*.75,5),pathMat),path2=new THREE.Mesh(new THREE.PlaneGeometry(5,size*.75),pathMat);path1.rotation.x=path2.rotation.x=-Math.PI/2;path1.position.y=path2.position.y=.012;g.add(path1,path2);
       if(c.parkStyle==="lake"||c.parkStyle==="oasis"||c.parkStyle==="promenade"){const pond=new THREE.Mesh(new THREE.CircleGeometry(size*.19,32),mat("park pond",0x3888a0,{roughness:.26}));pond.rotation.x=-Math.PI/2;pond.position.set(size*.14,.025,-size*.12);pond.scale.set(1.45,.8,1);g.add(pond)}
@@ -372,7 +384,7 @@
       const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.14,4.5,7),mat("park lamp posts",0x51585a),2),heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.34,8,6),mat("park lamp glow",0xffd893,{emissive:0xffb84a,emissiveIntensity:.62}),2);for(let i=0;i<2;i++){const lx=(i?1:-1)*size*.27;o.position.set(lx,2.25,0);o.scale.set(1,1,1);o.updateMatrix();posts.setMatrixAt(i,o.matrix);o.position.y=4.7;o.updateMatrix();heads.setMatrixAt(i,o.matrix);solids.push({x:x+lx,z,radius:.14})}g.add(posts,heads);
     }
     function landmark(c,l) {
-      const g=new THREE.Group();g.position.set(l.worldX,0,l.worldZ);root.add(g);const stone=mat("landmark stone",c.colorTheme[0]),trim=mat("landmark trim",0xe0d8c5),glass=mat("landmark glass",0x79c8d9,{metalness:.24,roughness:.3}),dark=mat("landmark dark",0x273137),green=mat("landmark green",0x327d4e),water=mat("landmark water",0x438ba1,{roughness:.25});
+      const g=new THREE.Group();g.position.set(l.worldX,0,l.worldZ);region.add(g);const stone=mat("landmark stone "+c.id,c.colorTheme[0]),trim=mat("landmark trim",0xe0d8c5),glass=mat("landmark glass",0x79c8d9,{metalness:.24,roughness:.3}),dark=mat("landmark dark",0x273137),green=mat("landmark green",0x327d4e),water=mat("landmark water",0x438ba1,{roughness:.25});
       const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
       if(l.type==="gateway"){
         box(60,3,44,stone,0,1.5,0);for(const x of [-22,22]){box(7,27,8,trim,x,15,0);const cap=new THREE.Mesh(new THREE.SphereGeometry(5,12,8),trim);cap.scale.y=.48;cap.position.set(x,31,0);g.add(cap);const fin=new THREE.Mesh(new THREE.ConeGeometry(2.1,8,8),stone);fin.position.set(x,37,0);g.add(fin)}
@@ -404,7 +416,7 @@
       if(l.type!=="circuit"){const sizes={spire:[48,44],glassTower:[48,44],gateway:[64,48],temple:[60,60],stepwell:[72,64],promenade:[190,55],wheel:[66,66],pier:[150,22],lookout:[62,62],lodge:[46,38],refinery:[78,134],cranes:[90,142],containerPort:[90,142],mesa:[124,124],solar:[80,68],lake:[236,236],arboretum:[50,40],fountain:[54,54],clock:[34,30],arch:[44,12],plaza:[42,42],paddock:[132,60],cargoAirport:[260,246]};const [w,d]=sizes[l.type]||[40,36];solids.push({x:l.worldX,z:l.worldZ,w,d})}
     }
     function accident(c1,c2,kind) {
-      const x=(c1.x+c2.x)/2,z=(c1.z+c2.z)/2,dx=c2.x-c1.x,dz=c2.z-c1.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len,g=new THREE.Group();g.position.set(x+nx*21,0,z+nz*21);g.rotation.y=Math.atan2(dx,dz);root.add(g);
+      const x=(c1.x+c2.x)/2,z=(c1.z+c2.z)/2,dx=c2.x-c1.x,dz=c2.z-c1.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len,g=new THREE.Group();g.position.set(x+nx*21,0,z+nz*21);g.rotation.y=Math.atan2(dx,dz);region.add(g);
       const body=mat("incident vehicle",kind==="rescue"?0xe4e7e7:0x6c7477),glass=mat("incident glass",0x425965),tire=mat("incident tires",0x17191a),amber=mat("hazard lamps",0xffaa30,{emissive:0xff7a10,emissiveIntensity:.8}),red=mat("incident beacon",0xe53137,{emissive:0xa91620,emissiveIntensity:.8});
       const car=new THREE.Group();car.position.set(-2,.72,0);g.add(car);const shell=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.15,2.05),body);car.add(shell);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.5,.88,1.75),glass);cabin.position.set(-.15,.83,0);car.add(cabin);for(const wx of [-1.55,1.55])for(const wz of [-1.08,1.08]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,10),tire);w.rotation.x=Math.PI/2;w.position.set(wx,-.55,wz);car.add(w)}
       if(kind==="rescue"){const beacon=new THREE.Mesh(new THREE.BoxGeometry(.72,.24,.3),red);beacon.position.set(-.15,1.4,0);car.add(beacon)}else{const light=new THREE.Mesh(new THREE.BoxGeometry(.55,.24,.3),amber);light.position.set(-.15,1.4,0);car.add(light);car.rotation.y=.16}
@@ -412,14 +424,16 @@
       const barrier=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,13),mat("incident barrier",0xe8e0cf));barrier.position.set(20,.5,7);g.add(barrier);localSolid(g.position.x,g.position.z,g.rotation.y,-2,0,5,2.4);localSolid(g.position.x,g.position.z,g.rotation.y,20,7,1.4,13);for(let i=0;i<4;i++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.15,.24,2),mat("barrier stripe "+i,i%2?0x292d30:0xef763d));stripe.position.set(19.45,.7,2+i*3.2);g.add(stripe)}
     }
 
-    cities.forEach(c=>{createCityGround(c);if(c.layout){createSuryanagarLake(c);createSuryanagarRoads(c)}});
-    for(let i=0;i<cities.length-1;i++){const r=highwayStrip(cities[i],cities[i+1],i);routeFurniture(r,i);if(r.feature==="bridge")createBridge(r);if(r.feature==="tunnel")createTunnel(r);if(i===2||i===6||i===8)accident(cities[i],cities[i+1],i===6?"rescue":"stalled");}
+    cities.forEach(c=>{selectRegion(c.name);createCityGround(c);if(c.layout){createSuryanagarLake(c);createSuryanagarRoads(c)}});
+    for(let i=0;i<cities.length-1;i++){selectRegion("Highway "+(i+1));const r=highwayStrip(cities[i],cities[i+1],i);routeFurniture(r,i);if(r.feature==="bridge")createBridge(r);if(r.feature==="tunnel")createTunnel(r);if(i===2||i===6||i===8)accident(cities[i],cities[i+1],i===6?"rescue":"stalled");}
     for(const c of cities){
+      selectRegion(c.name);
       if(c.terrainStyle==="mountain")createHills(c,8,1.15);else if(c.terrainStyle==="desert")createHills(c,8,.8);else if(c.terrainStyle==="coastal")createHills(c,3,.63);else if(c.terrainStyle==="forest")createHills(c,8,.82);else if(c.terrainStyle==="rolling")createHills(c,4,.66);
       createCoastline(c);
       const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.forEach(l=>landmark(c,l));
     }
     function createStreetlights(c) {
+      selectRegion(c.name);
       const fixtures=[],step=Math.max(112,c.blockSize*2),half=c.size*.34;
       if(c.layout){
         for(const road of c.layout.runtimeRoads){if(road.width<15)continue;const spacing=road.class==="arterial"?106:82;
@@ -431,17 +445,66 @@
       if(!fixtures.length)return;
       const fixture=c.fixture,shape=fixture==="heritage"?new THREE.SphereGeometry(.39,8,6):fixture==="utility"?new THREE.BoxGeometry(.62,.42,.66):fixture==="marine"?new THREE.SphereGeometry(.34,10,8):fixture==="solar"?new THREE.BoxGeometry(1.12,.14,.64):fixture==="race"?new THREE.BoxGeometry(1.3,.18,.34):fixture==="modern"?new THREE.BoxGeometry(1.4,.16,.3):fixture==="double"?new THREE.BoxGeometry(1.55,.22,.44):new THREE.BoxGeometry(.92,.32,.68),glow=fixture==="race"?0xff7754:fixture==="marine"?0xaadff0:fixture==="modern"?0xc6e6ff:fixture==="heritage"?0xffc978:0xffd893;
       const poleColor=fixture==="heritage"||fixture==="timber"?0x453d32:0x515b60,poleMat=mat("streetlight pole "+fixture,poleColor),lampMat=mat("streetlight emitter "+fixture,glow,{emissive:glow,emissiveIntensity:.72,roughness:.36}),pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,7.6,7),poleMat,fixtures.length),head=new THREE.InstancedMesh(shape,lampMat,fixtures.length),arm=new THREE.InstancedMesh(new THREE.BoxGeometry(fixture==="double"?1.35:.9,.1,.14),poleMat,fixtures.length),o=new THREE.Object3D();
-      fixtures.forEach((p,i)=>{o.position.set(p.x,3.8,p.z);o.updateMatrix();pole.setMatrixAt(i,o.matrix);o.position.set(p.x,7.25,p.z);o.rotation.y=p.rot;o.updateMatrix();head.setMatrixAt(i,o.matrix);o.position.set(p.x,7.0,p.z);o.rotation.y=p.rot;o.updateMatrix();arm.setMatrixAt(i,o.matrix);solids.push({x:p.x,z:p.z,radius:.2})});root.add(pole,head,arm);
+      fixtures.forEach((p,i)=>{o.position.set(p.x,3.8,p.z);o.updateMatrix();pole.setMatrixAt(i,o.matrix);o.position.set(p.x,7.25,p.z);o.rotation.y=p.rot;o.updateMatrix();head.setMatrixAt(i,o.matrix);o.position.set(p.x,7.0,p.z);o.rotation.y=p.rot;o.updateMatrix();arm.setMatrixAt(i,o.matrix);solids.push({x:p.x,z:p.z,radius:.2})});region.add(pole,head,arm);
     }
-    function createHighwayLights() {
+    function createHighwayLights(r, index) {
+      selectRegion("Highway "+(index+1));
       const fixtures=[];
-      for(const r of highways)for(let d=110;d<r.len-90;d+=196){if(r.feature==="bridge"&&Math.abs(d-r.len/2)<220)continue;if(r.feature==="tunnel"&&Math.abs(d-r.len/2)<62)continue;const t=d/r.len,x=r.a.x+(r.b.x-r.a.x)*t,z=r.a.z+(r.b.z-r.a.z)*t,nx=Math.cos(r.angle),nz=-Math.sin(r.angle);for(const side of [-1,1])fixtures.push({x:x+nx*19*side,z:z+nz*19*side,rot:r.angle})}
+      for(let d=110;d<r.len-90;d+=196){if(r.feature==="bridge"&&Math.abs(d-r.len/2)<220)continue;if(r.feature==="tunnel"&&Math.abs(d-r.len/2)<62)continue;const t=d/r.len,x=r.a.x+(r.b.x-r.a.x)*t,z=r.a.z+(r.b.z-r.a.z)*t,nx=Math.cos(r.angle),nz=-Math.sin(r.angle);for(const side of [-1,1])fixtures.push({x:x+nx*19*side,z:z+nz*19*side,rot:r.angle})}
       if(!fixtures.length)return;
       const steel=mat("highway lamp poles",0x4d5558),glow=mat("highway lamp glow",0xffd18a,{emissive:0xffb84a,emissiveIntensity:.7}),poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.24,8,7),steel,fixtures.length),heads=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,.2,.44),glow,fixtures.length),arms=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.1,.14),steel,fixtures.length),o=new THREE.Object3D();
-      fixtures.forEach((p,i)=>{o.position.set(p.x,4,p.z);o.updateMatrix();poles.setMatrixAt(i,o.matrix);o.position.set(p.x,7.65,p.z);o.rotation.y=p.rot;o.updateMatrix();heads.setMatrixAt(i,o.matrix);o.position.set(p.x,7.35,p.z);o.updateMatrix();arms.setMatrixAt(i,o.matrix);solids.push({x:p.x,z:p.z,radius:.24})});root.add(poles,heads,arms);
+      fixtures.forEach((p,i)=>{o.position.set(p.x,4,p.z);o.updateMatrix();poles.setMatrixAt(i,o.matrix);o.position.set(p.x,7.65,p.z);o.rotation.y=p.rot;o.updateMatrix();heads.setMatrixAt(i,o.matrix);o.position.set(p.x,7.35,p.z);o.updateMatrix();arms.setMatrixAt(i,o.matrix);solids.push({x:p.x,z:p.z,radius:.24})});region.add(poles,heads,arms);
     }
     cities.forEach(createStreetlights);
-    createHighwayLights();
+    highways.forEach(createHighwayLights);
+
+    // r128 skips per-instance frustum culling. Bound each static region using its
+    // actual geometry, including instance transforms for trees and streetlights.
+    root.updateMatrixWorld(true);
+    const localBox = new THREE.Box3(), instance = new THREE.Matrix4(), transform = new THREE.Matrix4();
+    for (const group of regions.values()) {
+      const bounds = new THREE.Box3();
+      group.traverse(object => {
+        object.matrixAutoUpdate = false;
+        if (!object.isMesh) return;
+        const geometry = object.geometry;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        if (object.isInstancedMesh) {
+          for (let i = 0; i < object.count; i++) {
+            object.getMatrixAt(i, instance);
+            transform.multiplyMatrices(object.matrixWorld, instance);
+            bounds.union(localBox.copy(geometry.boundingBox).applyMatrix4(transform));
+          }
+        } else {
+          bounds.union(localBox.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));
+        }
+      });
+      group.userData.bounds = bounds;
+    }
+
+    const solidBins = new Map(), binSize = 64, emptyBin = [];
+    const bin = position => Math.floor(position / binSize);
+    for (const solid of solids) {
+      if (solid.passage) continue;
+      const radius = solid.radius || Math.hypot(solid.w / 2, solid.d / 2);
+      for (let x = bin(solid.x-radius); x <= bin(solid.x+radius); x++) {
+        for (let z = bin(solid.z-radius); z <= bin(solid.z+radius); z++) {
+          const key = roadCellKey(x,z);
+          if (!solidBins.has(key)) solidBins.set(key, []);
+          solidBins.get(key).push(solid);
+        }
+      }
+    }
+    function nearbySolids(left, top, right, bottom) {
+      const x0=bin(left), x1=bin(right), z0=bin(top), z1=bin(bottom);
+      if (x0===x1 && z0===z1) return solidBins.get(roadCellKey(x0,z0)) || emptyBin;
+      const found = new Set();
+      for (let x=x0; x<=x1; x++) for (let z=z0; z<=z1; z++) {
+        const entries=solidBins.get(roadCellKey(x,z));
+        if (entries) for (const solid of entries) found.add(solid);
+      }
+      return [...found];
+    }
     cities.filter(c=>c.layout).forEach(c=>c.layout.buildingPlots=buildSuryanagarPlots(c));
     return {
       root, cities, highways, solids, cityAt, onRoad, trafficLaneNear,
@@ -464,12 +527,13 @@
       },
       initialHeading:Math.atan2(cities[1].x-cities[0].x,-(cities[1].z-cities[0].z)),
       nearestSegment,
-      solidAt(x,z,pad=0){return solids.some(s=>{if(s.passage)return false;const dx=x-s.x,dz=z-s.z;if(s.radius)return dx*dx+dz*dz<(s.radius+pad)*(s.radius+pad);const a=s.angle||0,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<s.w/2+pad&&Math.abs(lz)<s.d/2+pad})},
+      solidAt(x,z,pad=0){const span=pad*Math.SQRT2;return nearbySolids(x-span,z-span,x+span,z+span).some(s=>{const dx=x-s.x,dz=z-s.z;if(s.radius)return dx*dx+dz*dz<(s.radius+pad)*(s.radius+pad);const a=s.angle||0,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<s.w/2+pad&&Math.abs(lz)<s.d/2+pad})},
       vehicleSolidSweep(from,to){
         const collision=window.C13VehicleSystem?.Collision;if(!collision)return null;
         let first=null;const vx=to.x-from.x,vz=to.z-from.z,len=vx*vx+vz*vz,bodyRadius=Math.hypot(from.halfLength,from.halfWidth);
-        for(const s of solids){
-          if(s.passage)continue;
+        const pad=bodyRadius+.18;
+        const candidates=nearbySolids(Math.min(from.x,to.x)-pad,Math.min(from.z,to.z)-pad,Math.max(from.x,to.x)+pad,Math.max(from.z,to.z)+pad);
+        for(const s of candidates){
           const u=len?Math.max(0,Math.min(1,((s.x-from.x)*vx+(s.z-from.z)*vz)/len)):0,qx=from.x+vx*u,qz=from.z+vz*u,objectRadius=s.radius||Math.hypot(s.w/2,s.d/2);
           if(Math.hypot(s.x-qx,s.z-qz)>bodyRadius+objectRadius+.18)continue;
           const t=s.radius?collision.sweptCircle(from,to,{x:s.x,z:s.z,radius:s.radius}):collision.sweptBoxes(from,to,
@@ -480,7 +544,14 @@
         return first;
       },
       waterAt(x,z){return waterAtPoint(x,z)},
-      setVisible(value){root.visible=value},
+      setVisible(value, x, z, range=Infinity) {
+        root.visible=value;
+        if (!value) return;
+        for (const group of regions.values()) {
+          const bounds=group.userData.bounds;
+          group.visible=x===undefined || (x+range>=bounds.min.x && x-range<=bounds.max.x && z+range>=bounds.min.z && z-range<=bounds.max.z);
+        }
+      },
       drawMap(ctx,w,h,scale,viewX,viewZ,playerX,playerZ,overview=false){
         const sx=x=>w/2+(x-viewX)*scale,sy=z=>h/2+(z-viewZ)*scale;
         const drawSurya=(c,showDistricts)=>{
@@ -503,5 +574,104 @@
       }
     };
   }
-  window.C13WorldSystem={CITY_CONFIGS,create};
+  function createDaylight(THREE, scene, sun, fill) {
+    // Bake four bands of periodic noise once. The sky then needs a single
+    // texture sample per pixel and no downloads, even in a file:// session.
+    let seed=469;
+    const size=128, pixels=new Uint8Array(size*size*4);
+    const layers=[4,8,16,32].map(count=>{
+      const values=Float32Array.from({length:count*count},()=>{
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        return seed/4294967296;
+      });
+      return (u,v)=>{
+        const x=u*count, y=v*count, ix=Math.floor(x), iy=Math.floor(y);
+        const at=(dx,dy)=>values[((iy+dy)%count)*count+(ix+dx)%count];
+        const ease=t=>t*t*(3-2*t), fx=ease(x-ix), fy=ease(y-iy);
+        return (at(0,0)*(1-fx)+at(1,0)*fx)*(1-fy)+(at(0,1)*(1-fx)+at(1,1)*fx)*fy;
+      };
+    });
+    for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+      const n=layers.reduce((v,sample,i)=>v+sample(x/size,y/size)*(8>>i),0)/15;
+      const i=4*(y*size+x);
+      pixels[i]=pixels[i+1]=pixels[i+2]=Math.round(n*255);
+      pixels[i+3]=255;
+    }
+    const cloudMap=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);
+    cloudMap.wrapS=cloudMap.wrapT=THREE.RepeatWrapping;
+    cloudMap.magFilter=THREE.LinearFilter;
+    cloudMap.minFilter=THREE.LinearMipMapLinearFilter;
+    cloudMap.generateMipmaps=true;
+    cloudMap.needsUpdate=true;
+    const uniforms={
+      horizon:{value:new THREE.Color()}, zenith:{value:new THREE.Color()},
+      sunward:{value:new THREE.Vector3()}, clouds:{value:cloudMap}, drift:{value:0}
+    };
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(640,32,16),new THREE.ShaderMaterial({
+      uniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
+      vertexShader:`varying vec3 direction;
+        void main() {
+          direction=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+        }`,
+      fragmentShader:`varying vec3 direction;
+        uniform vec3 horizon,zenith,sunward;
+        uniform sampler2D clouds;
+        uniform float drift;
+        void main() {
+          vec3 ray=normalize(direction);
+          float up=max(ray.y,0.0);
+          vec3 color=mix(horizon,zenith,pow(up,0.50));
+          float angle=max(dot(ray,sunward),0.0);
+          color+=vec3(0.28,0.15,0.055)*pow(angle,22.0);
+          color=mix(color,vec3(1.0,0.96,0.79),smoothstep(0.9994,0.99975,angle));
+          vec2 uv=ray.xz*vec2(0.11,0.22)/max(up,0.055)+vec2(drift,0.0);
+          float mist=smoothstep(0.51,0.68,texture2D(clouds,uv).r)*smoothstep(0.035,0.18,up);
+          color=mix(color,mix(horizon,vec3(1.0),0.66),mist*0.64);
+          gl_FragColor=vec4(color,1.0);
+        }`
+    }));
+    sky.name="Open road sky";
+    sky.frustumCulled=false;
+    sky.renderOrder=-1000;
+    sky.visible=false;
+    scene.add(sky);
+
+    const colors={dawn:0xf4c5a1,midday:0xbdd7e0,highDawn:0x6392b8,highDay:0x377eb0,
+      warmSun:0xffc78b,daySun:0xffedcc,warmFill:0xffe3c6,dayFill:0xd7e9fa};
+    for (const key of Object.keys(colors)) colors[key]=new THREE.Color(colors[key]);
+    const air={coastal:0xabcfd4,alpine:0xbacada,desert:0xe0bf92,green:0xb1cfbd};
+    const tint=new THREE.Color(), target=new THREE.Color();
+    const studio={sun:sun.color.clone(),fill:fill.color.clone(),position:sun.position.clone()};
+    let elapsed=0, initialized=false;
+    return function update(visible,dt,camera,biome) {
+      if (!visible) {
+        if (sky.visible) {
+          sun.color.copy(studio.sun);
+          fill.color.copy(studio.fill);
+          sun.position.copy(studio.position);
+          sky.visible=false;
+        }
+        return;
+      }
+      sky.visible=true;
+      elapsed=(elapsed+dt)%540;
+      const phase=elapsed*Math.PI*2/540+0.24, light=(1-Math.cos(phase))/2;
+      const azimuth=phase+0.32;
+      uniforms.sunward.value.set(Math.sin(azimuth),0.16+light*0.9,Math.cos(azimuth)).normalize();
+      sun.position.copy(uniforms.sunward.value).multiplyScalar(80);
+      sun.color.copy(colors.warmSun).lerp(colors.daySun,light);
+      fill.color.copy(colors.warmFill).lerp(colors.dayFill,light);
+      target.copy(colors.dawn).lerp(colors.midday,light);
+      if (air[biome]) target.lerp(tint.setHex(air[biome]),0.34);
+      if (!initialized) uniforms.horizon.value.copy(target);
+      else uniforms.horizon.value.lerp(target,1-Math.exp(-dt*0.8));
+      initialized=true;
+      uniforms.zenith.value.copy(colors.highDawn).lerp(colors.highDay,light);
+      uniforms.drift.value=elapsed/540;
+      sky.position.copy(camera.position);
+      scene.fog.color.copy(uniforms.horizon.value);
+    };
+  }
+  window.C13WorldSystem={CITY_CONFIGS,create,createDaylight};
 })();
