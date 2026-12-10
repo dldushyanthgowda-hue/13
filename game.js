@@ -1,7 +1,7 @@
 (() => {
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=Math.random,money=n=>"₹"+Math.floor(n).toLocaleString("en-IN");
 const CARS=[
-  {n:"C13 Veloce RS",type:"GT4 racing coupe",c:0x662994,v:64,a:22,p:0,h:1.24,brakes:43,looseGrip:0.55,model:"rosso",visualModel:"veloceRS",bodyType:"coupe",scale:[1.02,.99,1],frontWidth:1,hoodHeight:1,wheelRadius:.405,wheelTrack:1,wheelBase:1.46,wheelStyle:"split5",wheelColor:0xc2a57b,tireWidth:.35,tireProfile:.21,brakeColor:0xd52e3b,paintFinish:"metallic",lightStyle:"blade",tailStyle:"bar",grilleStyle:"mesh",interiorColor:0x20242a,seatCount:2,spoiler:true,wingWidth:1.78,raceSpec:true},
+  {n:"Kestrel R",type:"Canopy sports prototype",c:0xfa4622,v:64,a:22,p:0,h:1.24,brakes:43,looseGrip:0.55,model:"kestrel",visualModel:"kestrelR",bodyType:"coupe",scale:[1.02,.99,1],frontWidth:1,hoodHeight:1,wheelRadius:.405,wheelTrack:1,wheelBase:1.46,wheelStyle:"split5",wheelColor:0xc5a465,tireWidth:.35,tireProfile:.21,brakeColor:0xd52e3b,paintFinish:"metallic",lightStyle:"blade",tailStyle:"bar",grilleStyle:"mesh",interiorColor:0x20242a,seatCount:2,spoiler:true,wingWidth:1.78,raceSpec:true},
   {n:"C13 Verde V12",type:"Aero supercar",c:0x71d832,v:78,a:26,p:1800,h:1.35,brakes:46,looseGrip:0.47,model:"verde",scale:[1.02,.94,1.03],frontWidth:.72,hoodHeight:.92,wheelRadius:.395,wheelTrack:.93,wheelBase:1.38,wheelStyle:"y",wheelColor:0x414b51,tireWidth:.37,tireProfile:.20,brakeColor:0xddd9cb,paintFinish:"pearl",lightStyle:"sweep",tailStyle:"blade",grilleStyle:"wide",interiorColor:0x403a31,seatCount:2,spoiler:false,wingWidth:1.6,stripe:0x171b1f,scoop:true},
   {n:"C13 Summit X8",type:"Defender-style 110 4x4",c:0x175565,v:61,a:23,p:3900,h:1.38,brakes:42,looseGrip:0.9,model:"defender110",bodyType:"suv",scale:[1.06,1.08,1.04],frontWidth:1.02,hoodHeight:1.02,wheelRadius:.48,wheelTrack:1.08,wheelBase:1.42,wheelStyle:"offroad",wheelColor:0xc49e67,tireWidth:.34,tireProfile:.34,brakeColor:0xc43e35,paintFinish:"metallic",lightStyle:"round",tailStyle:"vertical",grilleStyle:"upright",interiorColor:0x332d27,seatCount:5,spoiler:false,grille:true},
   {n:"C13 Apex GT3",type:"Front-engine GT coupe",c:0xeee6cf,v:75,a:27,p:6000,h:1.53,brakes:52,looseGrip:0.53,model:"pearl",scale:[1.01,1.02,1.01],frontWidth:.91,hoodHeight:1.02,wheelRadius:.415,wheelTrack:.98,wheelBase:1.49,wheelStyle:"five",wheelColor:0x464e56,tireWidth:.38,tireProfile:.22,brakeColor:0xd52e3b,paintFinish:"gloss",lightStyle:"round",tailStyle:"ring",grilleStyle:"oval",interiorColor:0x22282c,seatCount:2,spoiler:false,wingWidth:1.65,stripe:0x191c20,roundLights:true},
@@ -14,7 +14,7 @@ const CARS=[
 const PAINTS=[{n:"Gloss black",c:0x11151b},{n:"Pearl white",c:0xe9edf0},{n:"Metallic silver",c:0xb8c1ca},{n:"Deep red",c:0x8e1827},{n:"Racing blue",c:0x1266b0},{n:"Dark green",c:0x174c3c},{n:"Yellow",c:0xe3b72f},{n:"Orange",c:0xe96e27},{n:"Purple",c:0x71408f},{n:"Violet",c:0x48206d},{n:"Matte grey",c:0x545b61}];
 const PAINT_FINISHES=[{id:"gloss",n:"Gloss"},{id:"metallic",n:"Metallic"},{id:"pearl",n:"Pearl"},{id:"matte",n:"Matte"}];
 const WHEEL_COLORS=[{n:"Silver",c:0xb8c3ce},{n:"Graphite",c:0x343a40},{n:"Black",c:0x14171b},{n:"Gold",c:0xb78a43},{n:"Body color",c:"body"}];
-const VELOCE_DECALS=[{id:"none",n:"Clean"},{id:"racing",n:"Twin stripes"},{id:"gt4",n:"GT accent"},{id:"tricolour",n:"Track livery"}],VELOCE_TIRES=[{id:"street",n:"Road"},{id:"performance",n:"Performance"},{id:"slick",n:"Racing slick"}],VELOCE_WHEELS=["split5","ten","multi","forgedY"],VELOCE_MIRRORS=[{id:"sport",n:"Sports"},{id:"aero",n:"Aero"},{id:"gt",n:"GT stalk"}];
+const KESTREL_STRIPES=[{id:"none",n:"Clean"},{id:"racing",n:"Ivory nose stripe"}];
 const GLASS_TINTS=[{v:.76,n:"Light"},{v:.52,n:"Factory"},{v:.38,n:"Privacy"},{v:.24,n:"Dark"}];
 const INTERIOR_COLORS=[{n:"Charcoal",c:0x25292d},{n:"Black",c:0x151719},{n:"Tan",c:0x72563d},{n:"Ivory",c:0xc4bba5},{n:"Burgundy",c:0x48242a}];
 const EXHAUST_LAYOUTS=["twin","center","none","quad","center","quad","twin","center","twin"];
@@ -132,7 +132,7 @@ addEventListener("resize",resize);resize();
 function mk(col,opts={}){
   const g=new THREE.Group(),M=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
   const model=opts.model||"",carStyle=CARS.find(c=>c.visualModel===model||c.model===model)||{},defender110=carStyle.model==="defender110",detailed=!opts.traffic;
-  if(model==="veloceRS")return C13VeloceRSModel.build(THREE,col,opts,carStyle,{envMap:studioEnv,renderer:R});
+  if(model==="kestrelR"||model==="kestrel")return buildKestrel(THREE,opts,studioEnv);
   if(carStyle.scale)g.scale.set(...carStyle.scale);
   const finish=opts.paintFinish||carStyle.paintFinish||"metallic",finishMat={gloss:[.22,.14,1],metallic:[.58,.23,.9],pearl:[.44,.18,1],matte:[.06,.48,.08]}[finish]||[.48,.23,.8];
   const paint=new THREE.MeshPhysicalMaterial({color:opts.color??col,envMap:opts.traffic?null:studioEnv,envMapIntensity:.76,metalness:opts.traffic?.08:finishMat[0],roughness:opts.traffic?.52:finishMat[1],clearcoat:finishMat[2],clearcoatRoughness:finish==="matte"?.38:.12});
@@ -1283,16 +1283,57 @@ function solidFootAt(x,z,ignorePerson=null){
   if(pedestrians.some(person=>person!==ignorePerson&&person.active&&Math.hypot(x-person.x,z-person.z)<.82))return true;
   return T.some(t=>t.active&&Math.hypot(x-t.x,z-t.z)<1.65);
 }
+let boarding=null,garageDoor=false,garageDoorAngle=0;
+function doorLanding(car){
+  return {x:car.x+2.1*Math.cos(car.ang),z:car.z+2.1*Math.sin(car.ang)};
+}
+function nearBoardingDoor(car){
+  const spot=doorLanding(car);return Math.hypot(P.x-spot.x,P.z-spot.z)<1.25;
+}
+function animateBoarding(dt){
+  const b=boarding, car=b.car;
+  b.time=Math.min(2.8,b.time+dt);
+  const phase=b.enter?2.8-b.time:b.time;
+  const ease=(a,b)=>{const t=clamp((phase-a)/(b-a),0,1);return t*t*(3-2*t)};
+  const open=ease(.05,.80)*(1-ease(2.05,2.75)),travel=ease(.72,2.02);
+  const a=car.ang,dx=b.spot.x-car.x,dz=b.spot.z-car.z;
+  const actor=playerAvatar.group;
+  actor.position.set(car.x+dx*travel,car.y-.75*(1-travel)+.18*Math.sin(travel*Math.PI),car.z+dz*travel);
+  actor.rotation.set(-.28*(1-travel),-a-travel*Math.PI*.45,0);
+  playerAvatar.legs.forEach((leg,i)=>leg.rotation.x=-1.1*(1-travel)+(i?1:-1)*.54*Math.sin(2*Math.PI*travel));
+  playerAvatar.arms[1].rotation.x=-1.6*(ease(0,.22)-ease(.85,1.2)+ease(1.92,2.14)-ease(2.55,2.8));
+  P.car.userData.visual.userData.setDoor(open);
+  cam.position.set(car.x+4.5*Math.cos(a)+2.5*Math.sin(a),car.y+2.15,car.z+4.5*Math.sin(a)-2.5*Math.cos(a));cam.lookAt(car.x,car.y+.85,car.z);cam.fov=54;cam.updateProjectionMatrix();
+  if(b.time<2.8)return;
+  P.onFoot=!b.enter;P.parked=b.enter?null:car;P.x=b.enter?car.x:b.spot.x;P.z=b.enter?car.z:b.spot.z;P.ang=a;P.footYaw=a;P.footPitch=.2;
+  actor.rotation.x=0;playerAvatar.legs.concat(playerAvatar.arms).forEach(l=>l.rotation.x=0);
+  boarding=null;clearDriveInput();updateInteractionUI();
+}
+function startBoarding(car,spot,enter){
+  boarding={car,spot,enter,time:0};P.v=0;clearDriveInput();silenceEngine();
+  $("interactButton").disabled=true;$("worldHint").textContent=enter?"Entering Kestrel R":"Exiting Kestrel R";
+}
+$("inspectDoor").onclick=()=>{garageDoor=!garageDoor;$("inspectDoor").textContent=garageDoor?"Close canopy":"Open canopy";$("inspectDoor").setAttribute("aria-pressed",String(garageDoor))};
 function tryInteract(){
+  if(boarding)return;
   if(state!=="play"||mode==="career"||!$("mapOv").classList.contains("hide"))return;
   if(P.onFoot){
     if(!P.parked)return;
     const car=P.parked;if(Math.hypot(P.x-car.x,P.z-car.z)>5.2){toast("Your car is "+Math.round(Math.hypot(P.x-car.x,P.z-car.z))+" m away");return}
+    if(sel===0){
+      if(!nearBoardingDoor(car)){toast("Walk to the right side of the canopy");return}
+      startBoarding(car,{x:P.x,z:P.z},true);return;
+    }
     clearDriveInput();P.x=car.x;P.z=car.z;P.y=car.y;P.ang=car.ang;P.v=0;P.garageFloor=car.garageFloor;P.ramp=car.ramp;curTurn=car.turn||0;P.parked=null;P.onFoot=false;toast("Back in the car");return;
   }
   if(P.garageFloor>0){toast("Return to street level before getting out");return}
   if(Math.abs(P.v)>1.2||P.ramp){toast("Stop safely before getting out");return}
   const car={x:P.x,z:P.z,y:P.y,ang:P.ang,garageFloor:P.garageFloor,ramp:P.ramp,turn:curTurn},rightX=Math.cos(car.ang),rightZ=Math.sin(car.ang),forwardX=Math.sin(car.ang),forwardZ=-Math.cos(car.ang);
+  if(sel===0){
+    const spot=doorLanding(car);
+    if(solidFootAt(spot.x,spot.z)){toast("The right side is blocked");return}
+    startBoarding(car,spot,false);return;
+  }
   const candidates=[[rightX, rightZ,2.35],[-rightX,-rightZ,2.35],[forwardX,forwardZ,3.15],[-forwardX,-forwardZ,3.15]];
   const exit=candidates.map(([x,z,d])=>({x:car.x+x*d,z:car.z+z*d})).find(p=>!solidFootAt(p.x,p.z));
   if(!exit){toast("No clear space to exit here");return}
@@ -1301,7 +1342,7 @@ function tryInteract(){
 function updateInteractionUI(){
   const hint=$("worldHint"),button=$("interactButton"),runButton=$("runButton");if(!hint||!button||!runButton)return;
   let hintText,buttonText,disabled;
-  if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":"FIND CAR";disabled=!near}
+  if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=sel===0&&P.parked?nearBoardingDoor(P.parked):distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":sel===0?"RIGHT-SIDE ENTRY":"FIND CAR";disabled=!near}
   else{hintText="WASD to drive  |  E to exit at street level when stopped  |  Keep left  |  Drag to look";buttonText="EXIT CAR";disabled=Math.abs(P.v)>1.2||!!P.ramp||P.garageFloor>0}
   const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
@@ -1399,7 +1440,7 @@ function updateParkingDrive(oldX,oldZ,nextX,nextZ,dx){
   }
   return{ok:true,x:nextX,z:airport.z+PARKING.z+q.z};
 }
-function appearance(i=sel){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(S.custom[i]||{})};if(c.visualModel==="veloceRS"){if(!VELOCE_TIRES.some(t=>t.id===look.tire))look.tire="performance";if(!VELOCE_MIRRORS.some(m=>m.id===look.mirror))look.mirror="sport";if(!VELOCE_WHEELS.includes(look.wheelStyle))look.wheelStyle="split5"}return look}
+function appearance(i=sel){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:i===0?"racing":"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(i===0?S.kestrelLook:S.custom[i])};return look}
 function setCar(i){
   sel=i;if(P.car){C13VehicleSystem.disposeVehicle(P.car,[...carLoftCache.values(),softSphereGeometry]);sc.remove(P.car)}
   const config=CARS[i],look=appearance(i);
@@ -1671,7 +1712,7 @@ function updateEngine(revs){
 }
 
 /* ---------- garage ---------- */
-function customize(key,value){S.custom[sel]={...appearance(),[key]:value};save();setCar(sel);drawGarage()}
+function customize(key,value){const look={...appearance(),[key]:value};if(sel===0)S.kestrelLook=look;else S.custom[sel]=look;save();setCar(sel);drawGarage()}
 function browseCar(step){garageMessage="";setCar((sel+step+CARS.length)%CARS.length);drawGarage()}
 function buySelectedCar(){
   const c=CARS[sel];
@@ -1690,7 +1731,7 @@ function drawGarage(){
   $("tripCar").textContent=c.n;
   $("tripPlaces").textContent=S.discovered.length+" / "+discoverableCount;
   $("tripBest").textContent=Math.floor(S.best).toLocaleString("en-IN")+" m";
-  const isVeloce=c.visualModel==="veloceRS";
+  const isVeloce=c.visualModel==="kestrelR";
   $("veloceCustomization").classList.toggle("hide",!isVeloce);
   document.querySelectorAll(".shared-custom-section").forEach(section=>section.classList.toggle("hide",isVeloce));
   $("best").textContent=Math.floor(S.best);$("garageCash").textContent=money(S.cash);
@@ -1731,21 +1772,15 @@ function drawGarage(){
   $("interiorColorOptions").querySelectorAll("[data-interior-color]").forEach(b=>b.onclick=()=>customize("interiorColor",Number(b.dataset.interiorColor)));
   $("mirrorOptions").querySelectorAll("[data-mirror]").forEach(b=>b.onclick=()=>customize("mirror",b.dataset.mirror));
   $("headlightOptions").querySelectorAll("[data-headlight]").forEach(b=>b.onclick=()=>customize("headlight",b.dataset.headlight));
-  $("velocePaintOptions").innerHTML=PAINTS.map(p=>`<button class="swatch${a.color===p.c?" selected":""}" title="${p.n}" aria-label="${p.n}" aria-pressed="${a.color===p.c}" style="background:#${p.c.toString(16).padStart(6,"0")}" data-color="${p.c}"></button>`).join("");
+  $("velocePaintOptions").innerHTML=[{n:"Factory vermilion",c:0xfa4622},...PAINTS].map(p=>`<button class="swatch${a.color===p.c?" selected":""}" title="${p.n}" aria-label="${p.n}" aria-pressed="${a.color===p.c}" style="background:#${p.c.toString(16).padStart(6,"0")}" data-color="${p.c}"></button>`).join("");
   $("veloceFinishOptions").innerHTML=PAINT_FINISHES.map(p=>`<button class="option-chip${a.paintFinish===p.id?" selected":""}" data-finish="${p.id}" aria-pressed="${a.paintFinish===p.id}">${p.n}</button>`).join("");
-  $("veloceDecalOptions").innerHTML=VELOCE_DECALS.map(d=>`<button class="option-chip${a.decal===d.id?" selected":""}" data-decal="${d.id}" aria-pressed="${a.decal===d.id}">${d.n}</button>`).join("");
-  $("veloceTireOptions").innerHTML=VELOCE_TIRES.map(t=>`<button class="option-chip${a.tire===t.id?" selected":""}" data-tire="${t.id}" aria-pressed="${a.tire===t.id}">${t.n}</button>`).join("");
-  $("veloceWheelOptions").innerHTML=VELOCE_WHEELS.map(id=>{const w=C13VehicleSystem.WHEEL_DESIGNS[id];return`<button class="option-chip${a.wheelStyle===id?" selected":""}" data-wheel-style="${id}" aria-pressed="${a.wheelStyle===id}">${w.label}</button>`}).join("");
-  $("veloceWheelColorOptions").innerHTML=WHEEL_COLORS.map(w=>{const color=w.c==="body"?a.color:w.c,selected=w.c==="body"?a.wheelColor==="body":a.wheelColor===w.c;return`<button class="swatch${selected?" selected":""}" title="${w.n}" aria-label="${w.n}" aria-pressed="${selected}" style="background:#${color.toString(16).padStart(6,"0")}" data-wheel-color="${w.c===null?"body":w.c}"></button>`}).join("");
-  $("veloceMirrorOptions").innerHTML=VELOCE_MIRRORS.map(m=>`<button class="option-chip${a.mirror===m.id?" selected":""}" data-mirror="${m.id}" aria-pressed="${a.mirror===m.id}">${m.n}</button>`).join("");
+  $("veloceDecalOptions").innerHTML=KESTREL_STRIPES.map(d=>`<button class="option-chip${a.decal===d.id?" selected":""}" data-decal="${d.id}" aria-pressed="${a.decal===d.id}">${d.n}</button>`).join("");
+  $("veloceWheelColorOptions").innerHTML=[{n:"Factory champagne",c:0xc5a465},...WHEEL_COLORS].map(w=>{const color=w.c==="body"?a.color:w.c,selected=w.c==="body"?a.wheelColor==="body":a.wheelColor===w.c;return`<button class="swatch${selected?" selected":""}" title="${w.n}" aria-label="${w.n}" aria-pressed="${selected}" style="background:#${color.toString(16).padStart(6,"0")}" data-wheel-color="${w.c===null?"body":w.c}"></button>`}).join("");
   const customizeVeloce=(key,value)=>{if(sel===0)customize(key,value)};
   $("velocePaintOptions").querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>customizeVeloce("color",Number(b.dataset.color)));
   $("veloceFinishOptions").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>customizeVeloce("paintFinish",b.dataset.finish));
   $("veloceDecalOptions").querySelectorAll("[data-decal]").forEach(b=>b.onclick=()=>customizeVeloce("decal",b.dataset.decal));
-  $("veloceTireOptions").querySelectorAll("[data-tire]").forEach(b=>b.onclick=()=>customizeVeloce("tire",b.dataset.tire));
-  $("veloceWheelOptions").querySelectorAll("[data-wheel-style]").forEach(b=>b.onclick=()=>customizeVeloce("wheelStyle",b.dataset.wheelStyle));
   $("veloceWheelColorOptions").querySelectorAll("[data-wheel-color]").forEach(b=>b.onclick=()=>customizeVeloce("wheelColor",b.dataset.wheelColor==="body"?"body":Number(b.dataset.wheelColor)));
-  $("veloceMirrorOptions").querySelectorAll("[data-mirror]").forEach(b=>b.onclick=()=>customizeVeloce("mirror",b.dataset.mirror));
 }
 $("prevCar").onclick=()=>browseCar(-1);$("nextCar").onclick=()=>browseCar(1);$("buyCar").onclick=buySelectedCar;
  function showDriveUI(){$("raceClock").classList.add("hide");$("hud").classList.remove("hide");$("menuButton").classList.remove("hide");$("miniButton").classList.remove("hide");$("padL").classList.remove("hide");$("padR").classList.remove("hide");$("worldHint").classList.remove("hide");$("interactButton").classList.remove("hide");$("exploration").classList.remove("hide");$("bar").classList.add("hide");$("lvl").textContent="Free drive";updateInteractionUI()}
@@ -1822,7 +1857,7 @@ $("start").onclick=()=>{
 $("again").onclick=begin;
 $("toGarage").onclick=()=>{$("over").classList.add("hide");$("garage").classList.remove("hide");garageReturn=false;document.body.classList.add("ui-open");state="menu";drawGarage()};
 $("menuButton").onclick=togglePause;$("resume").onclick=togglePause;
-$("pauseGarage").onclick=()=>{if(state!=="paused")return;bankRun();garageReturn=true;returnCar=sel;returnMode=mode;state="menu";$("pauseOv").classList.add("hide");$("garage").classList.remove("hide");$("miniButton").classList.add("hide");$("hud").classList.add("hide");$("menuButton").classList.add("hide");$("worldHint").classList.add("hide");$("interactButton").classList.add("hide");$("runButton").classList.add("hide");drawGarage()};
+$("pauseGarage").onclick=()=>{if(state!=="paused")return;if(boarding)animateBoarding(3);bankRun();garageReturn=true;returnCar=sel;returnMode=mode;state="menu";$("pauseOv").classList.add("hide");$("garage").classList.remove("hide");$("miniButton").classList.add("hide");$("hud").classList.add("hide");$("menuButton").classList.add("hide");$("worldHint").classList.add("hide");$("interactButton").classList.add("hide");$("runButton").classList.add("hide");drawGarage()};
 $("raceNext").onclick=()=>{if(level>=RACE_LEVELS.length)return;careerLevel=level+1;race.active=false;raceArena.visible=false;state="menu";mode="career";garageReturn=false;$("raceComplete").classList.add("hide");$("garage").classList.remove("hide");document.body.classList.add("ui-open");drawGarage()};
 $("raceReplay").onclick=()=>{$("raceComplete").classList.add("hide");careerLevel=level;beginRace()};
 $("raceToGarage").onclick=()=>{race.active=false;raceArena.visible=false;state="menu";mode="career";garageReturn=false;$("raceComplete").classList.add("hide");$("garage").classList.remove("hide");document.body.classList.add("ui-open");drawGarage()};
@@ -1891,7 +1926,7 @@ function setMapOpen(open){
     document.body.classList.remove("ui-open");$("miniButton").focus();
   }
 }
-function toggleMap(){if(state==="play"&&mode==="free")setMapOpen($("mapOv").classList.contains("hide"))}
+function toggleMap(){if(!boarding&&state==="play"&&mode==="free")setMapOpen($("mapOv").classList.contains("hide"))}
 $("miniButton").onclick=toggleMap;
 $("closeMap").onclick=()=>setMapOpen(false);
 $("tourTab").onclick=()=>showRouteTab("tour",roadbook.active);
@@ -2202,6 +2237,7 @@ function updateTrafficPhysics(dt,playerStart){
   }
 }
 function step(dt){
+  if(boarding){animateBoarding(dt);return}
   const playerStart=vehicleBody(P.car,P.x,P.z,P.ang),racing=mode==="career"&&race.active,C=CARS[sel],onR=racing?onRaceRoad(P.x,P.z):onRoad(P.x,P.z);
   if(P.onFoot)stepOnFoot(dt);
   else if(!racing||race.countdown<=0){
@@ -2266,6 +2302,8 @@ function step(dt){
   updateEngine(engine.revs);
 }
 function idle(dt){
+  garageDoorAngle+=clamp((garageDoor?1:0)-garageDoorAngle,-dt*1.5,dt*1.5);
+  P.car.userData.visual.userData.setDoor?.(garageDoorAngle);
   if(orbitAuto&&dragX===null)orbit+=dt*.12;if(!garageReturn)P.v=0;P.car.rotation.set(0,0,0);
   (P.car.userData.wheels||[]).forEach(w=>{if(w.front)w.steering.rotation.y=0});
   cam.fov=55;
@@ -2287,10 +2325,11 @@ function world(dt){
   const freeWorld=!inGarage&&!inRace,activeCity=freeWorld?WorldManager.cityAt(P.x,P.z):null;
   updateDaylight(freeWorld,state==="play"?dt:0,cam,activeCity?.biome);
   ground.visible=freeWorld;WorldManager.setVisible(freeWorld,cam.position.x,cam.position.z,sc.fog.far+32);raceArena.visible=inRace;showroomStage.visible=inGarage;showroomLights.visible=inGarage;
+  if(!inGarage&&!boarding)P.car.userData.visual.userData.setDoor?.(0);
   if(!inGarage&&P.onFoot&&P.parked){P.car.position.set(P.parked.x,P.parked.y,P.parked.z);P.car.rotation.y=-P.parked.ang;P.car.rotation.z=-(P.parked.turn||0)*.06}
   else P.car.position.set(P.x,P.y,P.z);
-  P.car.visible=true;playerAvatar.group.visible=!inGarage&&!inRace&&P.onFoot&&(state==="play"||state==="paused");
-  if(playerAvatar.group.visible){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
+  P.car.visible=true;playerAvatar.group.visible=!inGarage&&!inRace&&(P.onFoot||!!boarding)&&(state==="play"||state==="paused");
+  if(playerAvatar.group.visible&&!boarding){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
   showroomStage.position.set(P.x,P.y,P.z);showroomLights.position.set(P.x,P.y,P.z);
   const shadowPose=freeWorld&&P.onFoot&&P.parked?P.parked:P;
   showroomShadow.position.set(shadowPose.x,shadowPose.y+(inGarage?.006:.18),shadowPose.z);

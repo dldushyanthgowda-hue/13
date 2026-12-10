@@ -56,3 +56,6 @@ every time you save a change, which is much faster while editing.
 Once you're happy with your changes, you can replace the contents of
 your `Cars-13` repo with the project files and the complete `vendor` folder
 (plus this README if you'd like) and push.
+
+## Kestrel R starter car
+The Kestrel R is available from the first drive. In the garage, preview its front-hinged canopy and change the paint, finish, nose stripe and wheel color. Stop on clear ground in free drive and use E or **Exit car** to climb out. Walk to the right side of the cockpit and use E or **Enter car** to get back in.
