@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=Math.random,money=n=>"₹"+Math.floor(n).toLocaleString("en-IN");
 const CARS=[
   {n:"Kestrel R",type:"Canopy sports prototype",c:0xfa4622,v:64,a:22,p:0,h:1.24,brakes:43,looseGrip:0.55,model:"kestrel",visualModel:"kestrelR",bodyType:"coupe",scale:[1.02,.99,1],frontWidth:1,hoodHeight:1,wheelRadius:.405,wheelTrack:1,wheelBase:1.46,wheelStyle:"split5",wheelColor:0xc5a465,tireWidth:.35,tireProfile:.21,brakeColor:0xd52e3b,paintFinish:"metallic",lightStyle:"blade",tailStyle:"bar",grilleStyle:"mesh",interiorColor:0x20242a,seatCount:2,spoiler:true,wingWidth:1.78,raceSpec:true},
-  {n:"C13 Verde V12",type:"Aero supercar",c:0x71d832,v:78,a:26,p:1800,h:1.35,brakes:46,looseGrip:0.47,model:"verde",scale:[1.02,.94,1.03],frontWidth:.72,hoodHeight:.92,wheelRadius:.395,wheelTrack:.93,wheelBase:1.38,wheelStyle:"y",wheelColor:0x414b51,tireWidth:.37,tireProfile:.20,brakeColor:0xddd9cb,paintFinish:"pearl",lightStyle:"sweep",tailStyle:"blade",grilleStyle:"wide",interiorColor:0x403a31,seatCount:2,spoiler:false,wingWidth:1.6,stripe:0x171b1f,scoop:true},
+  {n:"Aravalli 110",type:"Five-door expedition SUV",c:0x667966,v:61,a:23,p:1800,h:1.34,brakes:44,looseGrip:.92,model:"aravalli",bodyType:"suv",scale:[1,1,1],wheelRadius:.465,wheelTrack:.90,wheelStyle:"offroad",wheelColor:0xb3ab90,tireWidth:.29,paintFinish:"metallic",interiorColor:0x9e7652,seatCount:4},
   {n:"C13 Summit X8",type:"Defender-style 110 4x4",c:0x175565,v:61,a:23,p:3900,h:1.38,brakes:42,looseGrip:0.9,model:"defender110",bodyType:"suv",scale:[1.06,1.08,1.04],frontWidth:1.02,hoodHeight:1.02,wheelRadius:.48,wheelTrack:1.08,wheelBase:1.42,wheelStyle:"offroad",wheelColor:0xc49e67,tireWidth:.34,tireProfile:.34,brakeColor:0xc43e35,paintFinish:"metallic",lightStyle:"round",tailStyle:"vertical",grilleStyle:"upright",interiorColor:0x332d27,seatCount:5,spoiler:false,grille:true},
   {n:"C13 Apex GT3",type:"Front-engine GT coupe",c:0xeee6cf,v:75,a:27,p:6000,h:1.53,brakes:52,looseGrip:0.53,model:"pearl",scale:[1.01,1.02,1.01],frontWidth:.91,hoodHeight:1.02,wheelRadius:.415,wheelTrack:.98,wheelBase:1.49,wheelStyle:"five",wheelColor:0x464e56,tireWidth:.38,tireProfile:.22,brakeColor:0xd52e3b,paintFinish:"gloss",lightStyle:"round",tailStyle:"ring",grilleStyle:"oval",interiorColor:0x22282c,seatCount:2,spoiler:false,wingWidth:1.65,stripe:0x191c20,roundLights:true},
   {n:"C13 Papaya 720",type:"Mid-engine supercar",c:0xfb6826,v:83,a:29,p:8200,h:1.56,brakes:50,looseGrip:0.47,model:"papaya",scale:[.98,.92,1.02],frontWidth:.78,hoodHeight:.95,wheelRadius:.405,wheelTrack:.96,wheelBase:1.42,wheelStyle:"turbine",wheelColor:0x4c555f,tireWidth:.39,tireProfile:.19,brakeColor:0xf0d65b,paintFinish:"metallic",lightStyle:"hook",tailStyle:"thin",grilleStyle:"split",interiorColor:0x252221,seatCount:2,spoiler:true,wingWidth:1.48,scoop:true},
@@ -26,7 +26,7 @@ const DECALS=[{id:"none",n:"Clean"},{id:"racing",n:"Racing stripes"},{id:"bolt",
 const VehicleCollision=C13VehicleSystem.Collision;
 function applyVehicleCollider(vehicle,config,look={}){
   const scale=config.scale||[1,1,1],sx=Math.abs(scale[0]||1),sz=Math.abs(scale[2]||1),track=config.wheelTrack||1.055,tireWidth=look.tireWidth||config.tireWidth||.32;
-  vehicle.userData.collisionHalfLength=2.22*sz;
+  vehicle.userData.collisionHalfLength=config.model==="aravalli"?2.49:2.22*sz;
   vehicle.userData.collisionHalfWidth=Math.max(1.04,track+tireWidth/2+.015)*sx;
   return vehicle;
 }
@@ -132,6 +132,7 @@ addEventListener("resize",resize);resize();
 function mk(col,opts={}){
   const g=new THREE.Group(),M=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
   const model=opts.model||"",carStyle=CARS.find(c=>c.visualModel===model||c.model===model)||{},defender110=carStyle.model==="defender110",detailed=!opts.traffic;
+  if(model==="aravalli")return buildAravalli(THREE,opts,studioEnv);
   if(model==="kestrelR"||model==="kestrel")return buildKestrel(THREE,opts,studioEnv);
   if(carStyle.scale)g.scale.set(...carStyle.scale);
   const finish=opts.paintFinish||carStyle.paintFinish||"metallic",finishMat={gloss:[.22,.14,1],metallic:[.58,.23,.9],pearl:[.44,.18,1],matte:[.06,.48,.08]}[finish]||[.48,.23,.8];
@@ -1299,6 +1300,12 @@ function animateBoarding(dt){
   const a=car.ang,dx=b.spot.x-car.x,dz=b.spot.z-car.z;
   const actor=playerAvatar.group;
   actor.position.set(car.x+dx*travel,car.y-.75*(1-travel)+.18*Math.sin(travel*Math.PI),car.z+dz*travel);
+  if(sel===1){
+    const seated=1-travel;
+    actor.position.x+=seated*(.43*Math.cos(a)+.2*Math.sin(a));
+    actor.position.z+=seated*(.43*Math.sin(a)-.2*Math.cos(a));
+    actor.position.y+=.80*seated;
+  }
   actor.rotation.set(-.28*(1-travel),-a-travel*Math.PI*.45,0);
   playerAvatar.legs.forEach((leg,i)=>leg.rotation.x=-1.1*(1-travel)+(i?1:-1)*.54*Math.sin(2*Math.PI*travel));
   playerAvatar.arms[1].rotation.x=-1.6*(ease(0,.22)-ease(.85,1.2)+ease(1.92,2.14)-ease(2.55,2.8));
@@ -1311,7 +1318,7 @@ function animateBoarding(dt){
 }
 function startBoarding(car,spot,enter){
   boarding={car,spot,enter,time:0};P.v=0;clearDriveInput();silenceEngine();
-  $("interactButton").disabled=true;$("worldHint").textContent=enter?"Entering Kestrel R":"Exiting Kestrel R";
+  $("interactButton").disabled=true;$("worldHint").textContent=(enter?"Entering ":"Exiting ")+CARS[sel].n;
 }
 $("inspectDoor").onclick=()=>{garageDoor=!garageDoor;$("inspectDoor").textContent=garageDoor?"Close canopy":"Open canopy";$("inspectDoor").setAttribute("aria-pressed",String(garageDoor))};
 function tryInteract(){
@@ -1320,8 +1327,8 @@ function tryInteract(){
   if(P.onFoot){
     if(!P.parked)return;
     const car=P.parked;if(Math.hypot(P.x-car.x,P.z-car.z)>5.2){toast("Your car is "+Math.round(Math.hypot(P.x-car.x,P.z-car.z))+" m away");return}
-    if(sel===0){
-      if(!nearBoardingDoor(car)){toast("Walk to the right side of the canopy");return}
+    if(sel===0||sel===1){
+      if(!nearBoardingDoor(car)){toast("Walk to the right-side entry");return}
       startBoarding(car,{x:P.x,z:P.z},true);return;
     }
     clearDriveInput();P.x=car.x;P.z=car.z;P.y=car.y;P.ang=car.ang;P.v=0;P.garageFloor=car.garageFloor;P.ramp=car.ramp;curTurn=car.turn||0;P.parked=null;P.onFoot=false;toast("Back in the car");return;
@@ -1329,7 +1336,7 @@ function tryInteract(){
   if(P.garageFloor>0){toast("Return to street level before getting out");return}
   if(Math.abs(P.v)>1.2||P.ramp){toast("Stop safely before getting out");return}
   const car={x:P.x,z:P.z,y:P.y,ang:P.ang,garageFloor:P.garageFloor,ramp:P.ramp,turn:curTurn},rightX=Math.cos(car.ang),rightZ=Math.sin(car.ang),forwardX=Math.sin(car.ang),forwardZ=-Math.cos(car.ang);
-  if(sel===0){
+  if(sel===0||sel===1){
     const spot=doorLanding(car);
     if(solidFootAt(spot.x,spot.z)){toast("The right side is blocked");return}
     startBoarding(car,spot,false);return;
@@ -1342,7 +1349,7 @@ function tryInteract(){
 function updateInteractionUI(){
   const hint=$("worldHint"),button=$("interactButton"),runButton=$("runButton");if(!hint||!button||!runButton)return;
   let hintText,buttonText,disabled;
-  if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=sel===0&&P.parked?nearBoardingDoor(P.parked):distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":sel===0?"RIGHT-SIDE ENTRY":"FIND CAR";disabled=!near}
+  if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=(sel===0||sel===1)&&P.parked?nearBoardingDoor(P.parked):distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":(sel===0||sel===1)?"RIGHT-SIDE ENTRY":"FIND CAR";disabled=!near}
   else{hintText="WASD to drive  |  E to exit at street level when stopped  |  Keep left  |  Drag to look";buttonText="EXIT CAR";disabled=Math.abs(P.v)>1.2||!!P.ramp||P.garageFloor>0}
   const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
@@ -1440,13 +1447,17 @@ function updateParkingDrive(oldX,oldZ,nextX,nextZ,dx){
   }
   return{ok:true,x:nextX,z:airport.z+PARKING.z+q.z};
 }
-function appearance(i=sel){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:i===0?"racing":"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(i===0?S.kestrelLook:S.custom[i])};return look}
+function appearance(i=sel){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:i===0?"racing":"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(i===0?S.kestrelLook:i===1?S.aravalliLook:S.custom[i])};return look}
+const suvPanels=new Set();
+let cargoZoom=false;
 function setCar(i){
+  if(i!==sel){suvPanels.clear();cargoZoom=false}
   sel=i;if(P.car){C13VehicleSystem.disposeVehicle(P.car,[...carLoftCache.values(),softSphereGeometry]);sc.remove(P.car)}
   const config=CARS[i],look=appearance(i);
   P.car=C13VehicleSystem.createVehicleAdapter(THREE,vehicleModelLoader,config,look,()=>mk(config.c,{...look,model:config.visualModel||config.model}));
   applyVehicleCollider(P.car,config,look);
   sc.add(P.car);
+  for(const id of suvPanels)P.car.userData.visual.userData.inspect?.(id,true);
 }
 const RACE_RX=100,RACE_RZ=70,RACE_CIRCUIT=2*Math.PI*85,RIVAL_COLORS=[0xf27624,0x2874ad,0xede7d7,0x9e3d57,0x82b841,0x3c3744];
 let soloTrial=false;
@@ -1712,7 +1723,33 @@ function updateEngine(revs){
 }
 
 /* ---------- garage ---------- */
-function customize(key,value){const look={...appearance(),[key]:value};if(sel===0)S.kestrelLook=look;else S.custom[sel]=look;save();setCar(sel);drawGarage()}
+function customize(key,value){const look={...appearance(),[key]:value};if(sel===0)S.kestrelLook=look;else if(sel===1)S.aravalliLook=look;else S.custom[sel]=look;save();setCar(sel);drawGarage()}
+const panelButtons=[...document.querySelectorAll("[data-panel]")];
+function pressed(button,value){button.classList.toggle("selected",value);button.setAttribute("aria-pressed",String(value))}
+function refreshSuvControls(){
+  const look=appearance();
+  panelButtons.forEach(b=>pressed(b,suvPanels.has(b.dataset.panel)));
+  $("allPanels").textContent=suvPanels.size===panelButtons.length?"Close all doors":"Open all doors";
+  document.querySelectorAll("[data-roof]").forEach(b=>pressed(b,(look.roof||"limestone")===b.dataset.roof));
+  pressed($("rackSwitch"),look.rack!==false);
+  $("cargoView").textContent=cargoZoom?"Whole vehicle":"Inspect cargo bay";
+}
+function inspectPanel(id,open){
+  if(open)suvPanels.add(id);else suvPanels.delete(id);
+  P.car.userData.visual.userData.inspect(id,open);
+}
+function inspectFrom(view){
+  setGarageView(view);$("showroomView").value=view;
+}
+panelButtons.forEach(b=>b.onclick=()=>{
+  const id=b.dataset.panel,open=!suvPanels.has(id);inspectPanel(id,open);
+  if(open){inspectFrom(id==="tailgate"?"rear-right":id.endsWith("Left")?"left":"right")}
+  cargoZoom=false;refreshSuvControls();
+});
+$("allPanels").onclick=()=>{const open=suvPanels.size!==panelButtons.length;panelButtons.forEach(b=>inspectPanel(b.dataset.panel,open));cargoZoom=false;refreshSuvControls()};
+$("cargoView").onclick=()=>{const zoom=!cargoZoom;inspectFrom("rear");cargoZoom=zoom;if(zoom)inspectPanel("tailgate",true);refreshSuvControls()};
+$("rackSwitch").onclick=()=>customize("rack",appearance().rack===false);
+document.querySelectorAll("[data-roof]").forEach(b=>b.onclick=()=>customize("roof",b.dataset.roof));
 function browseCar(step){garageMessage="";setCar((sel+step+CARS.length)%CARS.length);drawGarage()}
 function buySelectedCar(){
   const c=CARS[sel];
@@ -1733,7 +1770,12 @@ function drawGarage(){
   $("tripBest").textContent=Math.floor(S.best).toLocaleString("en-IN")+" m";
   const isVeloce=c.visualModel==="kestrelR";
   $("veloceCustomization").classList.toggle("hide",!isVeloce);
-  document.querySelectorAll(".shared-custom-section").forEach(section=>section.classList.toggle("hide",isVeloce));
+  $("aravalliSetup").classList.toggle("hide",sel!==1);
+  document.querySelectorAll(".shared-custom-section").forEach(section=>{
+    const suvOption=section.querySelector("#paintOptions,#paintFinishOptions,#glassTintOptions,#wheelColorOptions,#interiorColorOptions");
+    section.classList.toggle("hide",isVeloce||(sel===1&&!suvOption));
+  });
+  if(sel===1)refreshSuvControls();
   $("best").textContent=Math.floor(S.best);$("garageCash").textContent=money(S.cash);
   const own=S.owned.includes(sel);
   const speed=Math.round(c.v*3.6),accel=c.a/3.2,handling=c.h/1.64*10,price=money(c.p);
@@ -1866,6 +1908,7 @@ $("volume").value=Math.round(S.volume*100);$("volumeValue").textContent=Math.rou
 $("volume").oninput=()=>{S.volume=Number($("volume").value)/100;$("volumeValue").textContent=$("volume").value+"%";save()};
 const garageAngles={"front":Math.PI,"front-left":-Math.PI*.75,"left":-Math.PI/2,"rear-left":-Math.PI/4,"rear":0,"rear-right":Math.PI/4,"right":Math.PI/2,"front-right":Math.PI*.75};
 function setGarageView(name){
+  cargoZoom=false;
   orbitAuto=name==="orbit";
   if(name==="top")orbitPitch=1.48;
   else{orbit=garageAngles[name]??orbit;orbitPitch=.22}
@@ -2303,11 +2346,12 @@ function step(dt){
 }
 function idle(dt){
   garageDoorAngle+=clamp((garageDoor?1:0)-garageDoorAngle,-dt*1.5,dt*1.5);
-  P.car.userData.visual.userData.setDoor?.(garageDoorAngle);
+  if(sel===0)P.car.userData.visual.userData.setDoor?.(garageDoorAngle);
   if(orbitAuto&&dragX===null)orbit+=dt*.12;if(!garageReturn)P.v=0;P.car.rotation.set(0,0,0);
   (P.car.userData.wheels||[]).forEach(w=>{if(w.front)w.steering.rotation.y=0});
   cam.fov=55;
-  const showroomRadius=Math.max(6.5,6.8/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect,.01))),horizontal=Math.cos(orbitPitch)*showroomRadius;
+  const cargo=sel===1&&cargoZoom;
+  const showroomRadius=cargo?Math.max(3.85,3.6/cam.aspect):Math.max(6.5,6.8/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect,.01))),horizontal=Math.cos(orbitPitch)*showroomRadius;
   const stageRect=$("vehicleStage").getBoundingClientRect(),unitsPerPixel=2*showroomRadius*Math.tan(cam.fov*Math.PI/360)/innerHeight,
     panelRect=document.querySelector(".garage-panel").getBoundingClientRect(),panelOverlaps=panelRect.left<stageRect.right&&panelRect.right>stageRect.left,
     previewTop=stageRect.top+(innerWidth<=720?36:0),previewBottom=panelOverlaps?Math.min(stageRect.bottom,panelRect.top):stageRect.bottom,
@@ -2315,11 +2359,16 @@ function idle(dt){
     stageShiftY=innerWidth<=720?(previewCenterY-innerHeight/2)*unitsPerPixel:0,
     rightX=Math.cos(orbit),rightZ=-Math.sin(orbit),upX=-Math.sin(orbit)*Math.sin(orbitPitch),upY=Math.cos(orbitPitch),upZ=-Math.cos(orbit)*Math.sin(orbitPitch),
     shiftX=rightX*stageShiftX+upX*stageShiftY,shiftY=upY*stageShiftY,shiftZ=rightZ*stageShiftX+upZ*stageShiftY;
-  cam.position.set(P.x+Math.sin(orbit)*horizontal+shiftX,P.y+.8+Math.sin(orbitPitch)*showroomRadius+shiftY,P.z+Math.cos(orbit)*horizontal+shiftZ);cam.lookAt(P.x+shiftX,P.y+.8+shiftY,P.z+shiftZ);
+  cam.position.set(P.x+Math.sin(orbit)*horizontal+shiftX,P.y+(cargo?1.13:.8)+Math.sin(orbitPitch)*showroomRadius+shiftY,P.z+Math.cos(orbit)*horizontal+shiftZ);cam.lookAt(P.x+shiftX,P.y+(cargo?1.13:.8)+shiftY,P.z+shiftZ);
   cam.updateProjectionMatrix();
 }
 function world(dt){
   const inGarage=state==="menu",inRace=mode==="career"&&race.active&&!inGarage;
+  const visual=P.car.userData.visual.userData;
+  if(visual.animatePanels){
+    if(!boarding)visual.animatePanels(dt,inGarage);
+    if(!inGarage&&suvPanels.size){suvPanels.clear();cargoZoom=false}
+  }
   const raceSky=(RACE_LEVELS[level-1]||RACE_LEVELS[0]).sky;
   sc.background.setHex(inGarage?0x111824:inRace?raceSky:SKY);sc.fog.color.setHex(inGarage?0x111824:inRace?raceSky:SKY);sc.fog.near=inGarage?28:inRace?190:100;sc.fog.far=inGarage?52:inRace?460:560;
   const freeWorld=!inGarage&&!inRace,activeCity=freeWorld?WorldManager.cityAt(P.x,P.z):null;

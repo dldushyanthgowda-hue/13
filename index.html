@@ -90,6 +90,12 @@
         <button class="btn purchase" id="buyCar" type="button"></button>
         <p id="note" class="garage-note" role="status" aria-live="polite"></p>
       </div>
+      <section class="custom-section hide" id="aravalliSetup"><h3>Aravalli 110 · Inspection</h3>
+        <div class="option-list" aria-label="Open individual doors"><button class="option-chip" data-panel="frontLeft">Front left</button><button class="option-chip" data-panel="frontRight">Front right</button><button class="option-chip" data-panel="rearLeft">Rear left</button><button class="option-chip" data-panel="rearRight">Rear right</button><button class="option-chip" data-panel="tailgate">Rear tailgate</button></div>
+        <div class="veloce-option-group"><button class="option-chip" id="allPanels">Open all doors</button> <button class="option-chip" id="cargoView">Inspect cargo bay</button></div>
+        <div class="veloce-option-group"><b>Roof finish</b><div class="option-list"><button class="option-chip" data-roof="limestone">Limestone</button><button class="option-chip" data-roof="body">Body color</button><button class="option-chip" data-roof="black">Graphite</button></div></div>
+        <button class="option-chip" id="rackSwitch">Roof rack</button>
+      </section>
       <div class="custom-section hide" id="veloceCustomization"><h3>Kestrel R · Exterior setup</h3><button type="button" class="option-chip" id="inspectDoor" aria-pressed="false">Open canopy</button>
         <div class="veloce-option-group"><b>Body paint</b><div class="swatches" id="velocePaintOptions" aria-label="Kestrel R paint colors"></div><div class="option-list" id="veloceFinishOptions" aria-label="Kestrel R paint finishes"></div></div>
         <div class="veloce-option-group"><b>Racing decals</b><div class="option-list" id="veloceDecalOptions"></div></div>
@@ -152,6 +158,7 @@
 <script src="vehicle-system.js"></script>
 <script src="world-system.js"></script>
 <script src="roadbook.js"></script>
+<script src="aravalli.js"></script>
 <script src="kestrel-r.js"></script>
 <script src="race-timing.js"></script>
 <script src="game.js"></script>
