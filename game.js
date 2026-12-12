@@ -1198,7 +1198,7 @@ function makePlayerAvatar(look={}){
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.72),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity:.48,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
   return{group:root,legs,arms};
 }
-const playerAvatar=makePlayerAvatar();sc.add(playerAvatar.group);
+const playerAvatar=makeAarav(THREE);sc.add(playerAvatar.group);
 const reviewParams=new URLSearchParams(location.search),reviewView=reviewParams.get("view"),reviewCar=reviewParams.has("car")?Number(reviewParams.get("car")):null;
 let mode="free",garageSection="garage",state="menu",sel=0,level=1,distTotal=0,lvStart=0,run=0,cd=0,toastT=0,last=0,orbit=({front45:-Math.PI*.75,front:Math.PI,side:-Math.PI/2,rear:0,rear45:-Math.PI/4}[reviewView]??-Math.PI*.72),orbitPitch=reviewView==="top"?1.48:.22,orbitAuto=!reviewView&&!matchMedia("(prefers-reduced-motion: reduce)").matches,curTurn=0,AC,osc,gn,engineFilter;
 const driveViews=["Chase","Wide","Bumper"];
