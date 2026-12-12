@@ -40,6 +40,13 @@ function buildAravalli(T,look,env){
   box(root,dark,0,.49,0,1.45,.18,3.55);box(root,trim,0,.62,.60,1.78,.13,2.98);
   box(root,paint,0,1.33,-1.54,1.84,.14,1.34);box(root,paint,0,1.09,-2.14,1.83,.43,.12);
   box(root,trim,0,.67,-2.19,1.98,.18,.22);box(root,silver,0,.55,-2.20,.84,.10,.12);
+  // Overlap the lamp panel and bumper with a recessed, solid lower valance.
+  box(root,paint,0,.821,-2.136,1.86,.174,.146);
+  box(root,dark,0,.81,-2.216,.96,.085,.024);
+  for(const s of [-1,1]){
+    box(root,paint,s*.903,.84,-2.065,.091,.21,.235);
+    box(root,trim,s*.88,.69,-2.058,.16,.15,.24);
+  }
   box(root,dark,0,1.13,-2.215,1.12,.28,.032);
   for(let j=0;j<4;j++)box(root,trim,0,1.02+j*.07,-2.24,1.08,.022,.025);
   box(root,cream,0,2.045,.78,1.80,.10,2.70);
@@ -51,7 +58,7 @@ function buildAravalli(T,look,env){
   }
   for(const z of [-.22,1.68])box(rack,trim,0,2.18,z,1.38,.035,.055);
   root.userData.wheels=[];
-  function wheel(p,spare=false){
+  function wheel(p){
     const m=new T.Mesh(new T.TorusGeometry(.353,.106,10,40),dark);m.rotation.y=Math.PI/2;p.add(m);
     cyl(p,dark,0,0,0,.38,.21,"x");cyl(p,metal,0,0,0,.283,.25,"x");
     for(let i=0;i<8;i++){const a=i*Math.PI/4;cyl(p,trim,.131,.202*Math.cos(a),.202*Math.sin(a),.043,.016,"x",12)}
@@ -123,11 +130,62 @@ function buildAravalli(T,look,env){
     box(root,silver,s*.66,.807,1.99,.09,.019,.052);
   }
   const gate=hinge("tailgate",-.78,0,2.12,-1.66);
+  // Fixed D-pillars taper from the rear quarters to the tailgate aperture.
+  for(const s of [-1,1]){
+    const outer=[s*.94,1.34,2.137],upper=[s*.881,2.012,2.121];
+    panel(root,paint,[outer,upper,[s*.764,2.012,2.121],[s*.764,1.34,2.137]]);
+    panel(root,paint,[[s*.90,1.34,2.047],[s*.85,2.012,2.047],upper,outer]);
+    box(root,dark,s*.768,1.65,2.082,.036,.68,.045);
+  }
+  box(root,paint,0,2.014,2.087,1.76,.056,.092);
+  box(root,trim,0,.757,2.09,1.62,.074,.12);
+  for(const s of [-1,1])box(root,paint,s*.862,.754,2.09,.184,.095,.12);
   box(gate,paint,.78,1.08,0,1.54,.61,.084);box(gate,trim,.78,1.10,-.055,1.46,.46,.032);
   box(gate,trim,.78,1.36,0,1.53,.045,.075);box(gate,trim,.78,1.985,0,1.54,.042,.07);
   for(const x of [.04,1.52])box(gate,paint,x,1.66,0,.064,.65,.08);
-  box(gate,glass,.78,1.66,0,1.43,.60,.024);box(gate,trim,1.39,1.23,.058,.158,.041,.045);
-  const spare=new T.Group();spare.position.set(.78,1.25,.18);spare.rotation.y=-Math.PI/2;gate.add(spare);wheel(spare,true);
+  box(gate,glass,.78,1.67,0,1.46,.608,.024);
+  for(const x of [.073,1.487])box(gate,dark,x,1.67,.014,.026,.616,.028);
+  for(const y of [1.374,1.968])box(gate,dark,.78,y,.014,1.44,.024,.028);
+  box(gate,trim,1.39,1.23,.058,.158,.041,.045);
+  const rubber=material(0x212222,0,.94),tread=material(0x2a2b29,0,.91);
+  box(gate,dark,.78,1.22,.074,.23,.31,.085);
+  cyl(gate,trim,.78,1.24,.128,.128,.13,"z");
+  const spare=new T.Group();spare.position.set(.78,1.24,.225);gate.add(spare);
+  // Revolve a rounded all-terrain casing around the rear-facing axle.
+  function revolved(profile,m){
+    const geometry=new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),56);
+    const part=new T.Mesh(geometry,m);part.rotation.x=Math.PI/2;spare.add(part);
+  }
+  revolved([[.253,-.096],[.308,-.119],[.381,-.115],[.432,-.089],
+    [.452,-.058],[.453,.058],[.432,.089],[.381,.115],[.308,.119],
+    [.253,.096],[.253,-.096]],rubber);
+  const blocks=new T.InstancedMesh(cube,tread,44*4),stamp=new T.Object3D();
+  for(let row=0;row<4;row++){
+    const shoulder=row===0||row===3;
+    for(let i=0;i<44;i++){
+      const a=(i+(row%2)*.48)*Math.PI/22,r=shoulder?.445:.454;
+      stamp.position.set(-r*Math.sin(a),r*Math.cos(a),(row-1.5)*.046);
+      stamp.rotation.set(0,0,a);stamp.rotateY(row<2?.32:-.32);
+      stamp.scale.set(.047,shoulder?.022:.016,.046);stamp.updateMatrix();
+      blocks.setMatrixAt(row*44+i,stamp.matrix);
+    }
+  }
+  spare.add(blocks);
+  revolved([[.263,.087],[.269,.111],[.263,.125],[.247,.125],[.226,.074],[.216,.062]],metal);
+  const dish=new T.Shape();dish.absarc(0,0,.228,0,Math.PI*2,false);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,hole=new T.Path();
+    hole.absellipse(.165*Math.cos(a),.165*Math.sin(a),.033,.047,0,Math.PI*2,true,a);
+    dish.holes.push(hole);
+  }
+  const centre=new T.Mesh(new T.ExtrudeGeometry(dish,{depth:.012,bevelEnabled:false,curveSegments:12}),metal);
+  centre.position.z=.057;spare.add(centre);
+  cyl(spare,dark,0,0,.027,.228,.024,"z",48);
+  cyl(spare,trim,0,0,.081,.069,.036,"z");
+  for(let i=0;i<5;i++){
+    const a=i*2*Math.PI/5;
+    cyl(spare,silver,.093*Math.cos(a),.093*Math.sin(a),.082,.015,.025,"z",6);
+  }
   root.userData.setDoor=fraction=>{hinges.frontRight.g.rotation.y=hinges.frontRight.angle*fraction};
   root.userData.inspect=(id,open)=>{if(id in targets)targets[id]=open};
   root.userData.animatePanels=(dt,garage)=>{
