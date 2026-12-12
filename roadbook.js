@@ -43,9 +43,11 @@
       streets.set(key, street);
     }
 
-    for (const road of world.cities[0].layout.runtimeRoads) addStreet(road.id, road.name, road.samples);
+    for (const city of world.cities.filter(c=>c.layout)) {
+      for (const road of city.layout.runtimeRoads) addStreet(road.id, road.name, road.samples);
+    }
     world.highways.forEach((road, i) => addStreet("highway-" + i, road.a.name + " – " + road.b.name, straight(road.a, road.b)));
-    for (const city of world.cities.slice(1)) {
+    for (const city of world.cities.filter(c=>!c.layout)) {
       // The two main axes and the cross streets nearest each landmark join the national highway.
       const blocks = Math.floor((city.size / 2 - 15) / city.blockSize);
       const offsets = new Set([0]);

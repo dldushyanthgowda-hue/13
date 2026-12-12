@@ -45,7 +45,7 @@
   };
   const CITY_CONFIGS = [
     { id:"metro", name:"Suryanagar", biome:"temperate", x:0, z:0, size:1792, blockSize:56, roadWidth:20, buildingStyle:"skyline", density:1.15, terrainStyle:"urban", colorTheme:[0xc98b57,0xb8674f,0x788b85,0xd2b36d], fixture:"double", parkStyle:"civic", layout:SURYA_LAYOUT, landmarks:[{type:"gateway",name:"Gateway of Suryanagar",x:252,z:252},{type:"plaza",name:"Chowpatty Promenade",x:-252,z:252}] },
-    { id:"coast", name:"Konkan Coast", biome:"coastal", x:952, z:1680, size:1344, blockSize:56, roadWidth:22, buildingStyle:"waterfront", density:.82, terrainStyle:"coastal", colorTheme:[0xd0a271,0xb97056,0x71949a,0xe2c594], fixture:"marine", parkStyle:"promenade", feature:"bridge", landmarks:[{type:"promenade",name:"Queen's Necklace",x:-308,z:252},{type:"pier",name:"Juhu Beach Pier",x:-308,z:-252}] },
+    { id:"coast", name:"Konkan Coast", biome:"coastal", x:952, z:1680, size:1344, blockSize:56, roadWidth:22, buildingStyle:"waterfront", density:.82, terrainStyle:"coastal", colorTheme:[0xd0a271,0xb97056,0x71949a,0xe2c594], fixture:"marine", parkStyle:"promenade", feature:"bridge", landmarks:[{type:"bay",name:"Crescent Bay",x:-395,z:55}] },
     { id:"mountain", name:"Sahyadri Ghats", biome:"alpine", x:-420, z:3276, size:1176, blockSize:84, roadWidth:18, buildingStyle:"mountain", density:.64, terrainStyle:"mountain", colorTheme:[0x827661,0x6e8271,0xb68f60], fixture:"timber", parkStyle:"lookout", feature:"tunnel", landmarks:[{type:"temple",name:"Ghat Devi Temple",x:294,z:210},{type:"lodge",name:"Tea Garden Rest House",x:-294,z:210}] },
     { id:"industry", name:"Deccan Auto Belt", biome:"industrial", x:896, z:4816, size:1344, blockSize:112, roadWidth:24, buildingStyle:"industrial", density:.72, terrainStyle:"dry", colorTheme:[0xb88661,0x7d8175,0xd0a55f], fixture:"utility", parkStyle:"yard", landmarks:[{type:"refinery",name:"Pune Auto Works",x:280,z:280},{type:"cranes",name:"Deccan Freight Yard",x:-280,z:280}] },
     { id:"desert", name:"Rann of Kutch", biome:"desert", x:-448, z:6384, size:1344, blockSize:112, roadWidth:22, buildingStyle:"desert", density:.48, terrainStyle:"desert", colorTheme:[0xd0a66c,0xc58155,0x8f7660], fixture:"solar", parkStyle:"oasis", landmarks:[{type:"stepwell",name:"Adalaj Stepwell",x:280,z:280},{type:"solar",name:"Kutch Solar Fields",x:-280,z:280}] },
@@ -97,6 +97,48 @@
         return {...road,index,curve,length,closed,samples,segments,worldPoints:points};
       });
       layout.roadBins=bins;
+    }
+    const bayOrigin = -590, bayScale = 2.4;
+    const bayPoint = (angle, radius) => [
+      bayOrigin + bayScale * radius * Math.sin(angle),
+      -bayScale * radius * Math.cos(angle)
+    ];
+    const bayArc = (start,end,radius) => Array.from({length:65}, (_,i) =>
+      bayPoint(start+(end-start)*i/64,radius));
+    const coast = cities.find(c=>c.id==="coast");
+    const bayRoad = (id,name,width,points) => ({id:"bay-"+id,name,width,points,
+      class:"local",sidewalk:1.6,traffic:true});
+    const marketGates = [.32,1.07,1.85,2.32,2.77];
+    coast.layout = {
+      districts:[],
+      lake:[[-672,-170],...bayArc(-.22,3.32,69),[-672,170]],
+      roads:[
+        bayRoad("approach","Crescent Bay Road",15,[[0,0],[-115,30],bayPoint(1.85,145),bayPoint(1.85,105.5)]),
+        bayRoad("boulevard","Crescent Boulevard",14.4,bayArc(-.22,3.32,83)),
+        bayRoad("market","Fish Market Lane",12,bayArc(.32,2.77,105.5)),
+        ...marketGates.map((a,i)=>bayRoad("cross-"+i,"Market Crossing",7,[bayPoint(a,83),bayPoint(a,105.5)]))
+      ]
+    };
+    function buildCrescentBay(c){
+      const model = new THREE.Group();
+      model.name = "Crescent Bay waterfront";
+      model.position.set(c.x+bayOrigin,0,c.z);
+      model.rotation.y = Math.PI/2;
+      model.scale.setScalar(bayScale);
+      for(const part of window.C13CrescentBay.meshes){
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position",new THREE.Float32BufferAttribute(part.positions,3));
+        geometry.setIndex(part.indices);
+        geometry.computeVertexNormals();
+        model.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+          color:new THREE.Color(...part.color),side:THREE.DoubleSide,roughness:.85
+        })));
+      }
+      region.add(model);
+      for(const [x,z,w,d,a] of window.C13CrescentBay.boxes){
+        solids.push({x:c.x+bayOrigin+z*bayScale,z:c.z-x*bayScale,w:w*bayScale,d:d*bayScale,angle:Math.PI/2-a});
+      }
+      signBoard(c,c.x-32,c.z+20,-Math.PI/2,"Crescent Bay");
     }
     cities.forEach(setupSuryanagar);
     function roadSegmentsNear(c,x,z,reach=0){
@@ -263,14 +305,19 @@
     }
     function createSuryanagarLake(c){
       const pts=c.layout.lake,shape=new THREE.Shape();pts.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const waterGeo=new THREE.ShapeGeometry(shape);waterGeo.rotateX(-Math.PI/2);
-      const water=new THREE.Mesh(waterGeo,mat("Suryanagar lake water",0x397f91,{roughness:.27,metalness:.08}));water.position.set(c.x,.018,c.z);water.name="Suryanagar Kere Lake";region.add(water);waterSurfaces.push(water);waterRects.push({poly:pts.map(([x,z])=>({x:c.x+x,z:c.z+z}))});
+      const water=new THREE.Mesh(waterGeo,mat("Suryanagar lake water",0x397f91,{roughness:.27,metalness:.08}));water.position.set(c.x,.018,c.z);water.name=c.id==="coast"?"Crescent Bay inlet":"Suryanagar Kere Lake";region.add(water);waterSurfaces.push(water);waterRects.push({poly:pts.map(([x,z])=>({x:c.x+x,z:c.z+z}))});
+      if(c.id==="coast"){
+        const beach=bayArc(-.22,3.32,73.8).map(([x,z])=>({x:c.x+x,z:c.z+z}));
+        region.add(new THREE.Mesh(ribbonGeometry(beach,24,.024),mat("Konkan sand",0xe3cd98,{side:THREE.DoubleSide})));
+        return;
+      }
       const shoreShape=new THREE.Shape();const outer=pts.map(([x,z])=>{const k=1.045;return[x*k,-z*k]});outer.forEach(([x,z],i)=>i?shoreShape.lineTo(x,z):shoreShape.moveTo(x,z));shoreShape.closePath();
       const hole=new THREE.Path();pts.slice().reverse().forEach(([x,z],i)=>i?hole.lineTo(x,-z):hole.moveTo(x,-z));hole.closePath();shoreShape.holes.push(hole);const shore=new THREE.Mesh(new THREE.ShapeGeometry(shoreShape),mat("Suryanagar lake shore",0xb7aa87));shore.geometry.rotateX(-Math.PI/2);shore.position.set(c.x,.006,c.z);region.add(shore);
     }
     function createSuryanagarRoads(c){
       const yellow=[],white=[],dummy=new THREE.Object3D(),asphalt=mat("Suryanagar asphalt",0x393c3c),sidewalk=mat("Suryanagar sidewalk",0xb2a994),markYellow=mat("Suryanagar lane yellow",0xe4be59),markWhite=mat("Suryanagar lane white",0xe6e1d6);
       for(const road of c.layout.runtimeRoads){
-        const group=new THREE.Group();group.name="Suryanagar road: "+road.name;region.add(group);
+        const group=new THREE.Group();group.name=c.name+" road: "+road.name;region.add(group);
         for(const side of [-1,1]){const geo=ribbonGeometry(road.samples,road.sidewalk,.023,side*(road.width/2+road.sidewalk/2)),walk=new THREE.Mesh(geo,sidewalk);walk.name=road.name+" sidewalk";group.add(walk)}
         const deck=new THREE.Mesh(ribbonGeometry(road.samples,road.width,.045),asphalt);deck.name=road.name+" asphalt";group.add(deck);
         if(road.width>=23){
@@ -365,7 +412,11 @@
       const sand=mesh(new THREE.PlaneGeometry(25,halfD*2),mat("coastal sand",0xd0b881));sand.rotation.x=-Math.PI/2;sand.position.set(waterX+halfW+12,-.001,c.z);
       for(let i=0;i<6;i++){const foam=new THREE.Mesh(new THREE.BoxGeometry(2,.025,halfD*1.7),mat("shore foam",0xc6e5df));foam.position.set(waterX+halfW-1-i*2,.017,c.z);region.add(foam)}
     }
-    function waterAtPoint(x,z){return waterRects.some(w=>w.poly?pointInPolygon(x,z,w.poly.map(p=>[p.x,p.z])):Math.abs(x-w.x)<w.hw&&Math.abs(z-w.z)<w.hd)}
+    function waterAtPoint(x,z){
+      const dx=(x-coast.x-bayOrigin)/bayScale,dz=(z-coast.z)/bayScale;
+      const along=dx*Math.sin(.19)-dz*Math.cos(.19),across=dx*Math.cos(.19)+dz*Math.sin(.19);
+      if(along>=52.45&&along<=78.5&&Math.abs(across)<=1.85)return false;
+      return waterRects.some(w=>w.poly?pointInPolygon(x,z,w.poly.map(p=>[p.x,p.z])):Math.abs(x-w.x)<w.hw&&Math.abs(z-w.z)<w.hd)}
     function createSuryanagarPark(c){
       const zone=c.layout.districts.find(d=>d.id==="lakeside"),shape=new THREE.Shape();zone.outline.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const lawn=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat("Suryanagar lakeside lawns",0x587b50));lawn.geometry.rotateX(-Math.PI/2);lawn.position.set(c.x,-.004,c.z);lawn.name="Kere lakeside park grounds";region.add(lawn);
       const lake=c.layout.lake,center=lake.reduce((a,p)=>[a[0]+p[0]/lake.length,a[1]+p[1]/lake.length],[0,0]),pathPoints=lake.map(([x,z])=>({x:c.x+center[0]+(x-center[0])*1.11,z:c.z+center[1]+(z-center[1])*1.11}));pathPoints.push(pathPoints[0]);const path=new THREE.Mesh(ribbonGeometry(pathPoints,4,.032),mat("Suryanagar lakeside walk",0xd2c4a3));path.name="Kere Lake walking path";region.add(path);
@@ -428,6 +479,7 @@
     for(let i=0;i<cities.length-1;i++){selectRegion("Highway "+(i+1));const r=highwayStrip(cities[i],cities[i+1],i);routeFurniture(r,i);if(r.feature==="bridge")createBridge(r);if(r.feature==="tunnel")createTunnel(r);if(i===2||i===6||i===8)accident(cities[i],cities[i+1],i===6?"rescue":"stalled");}
     for(const c of cities){
       selectRegion(c.name);
+      if(c.id==="coast"){buildCrescentBay(c);continue}
       if(c.terrainStyle==="mountain")createHills(c,8,1.15);else if(c.terrainStyle==="desert")createHills(c,8,.8);else if(c.terrainStyle==="coastal")createHills(c,3,.63);else if(c.terrainStyle==="forest")createHills(c,8,.82);else if(c.terrainStyle==="rolling")createHills(c,4,.66);
       createCoastline(c);
       const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.forEach(l=>landmark(c,l));

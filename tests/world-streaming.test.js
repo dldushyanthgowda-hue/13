@@ -7,7 +7,7 @@ const THREE=require("../vendor/three.min.js");
 const noop=()=>{};
 const paint=new Proxy({}, {get:()=>noop});
 const context={window:{},document:{createElement:()=>({getContext:()=>paint})}};
-for(const file of ["vehicle-system.js","world-system.js"]){
+for(const file of ["vehicle-system.js","crescent-bay.js","world-system.js","roadbook.js"]){
   const filename=path.join(__dirname,"..",file);
   vm.runInNewContext(fs.readFileSync(filename,"utf8"),context,{filename});
 }
@@ -85,4 +85,17 @@ test("free-drive daylight follows the camera and restores showroom lights",()=>{
   assert.ok(sun.position.equals(original));
   assert.equal(sun.color.getHex(),0xffd39b);
   assert.equal(fill.color.getHex(),0xffe4bd);
+});
+
+test("Crescent Bay is a reachable waterfront in an otherwise open Konkan Coast",()=>{
+  const coast=world.cities.find(c=>c.id==="coast");
+  const [bay]=coast.landmarks;
+  assert.equal(coast.landmarks.length,1);
+  assert.equal(coast.layout.buildingPlots.length,0);
+  assert.ok(world.root.getObjectByName("Crescent Bay waterfront").children.length>0);
+  assert.ok(world.waterAt(coast.x-570,coast.z));
+  assert.equal(world.waterAt(coast.x+200,coast.z+200),false);
+  const sites=[{id:"crescent-bay",name:bay.name,x:bay.worldX,z:bay.worldZ}];
+  const routes=context.C13Roadbook.create(world,sites,(x,z)=>world.solidAt(x,z,2.8)||world.waterAt(x,z));
+  assert.ok(routes.destinations.some(d=>d.id==="crescent-bay"));
 });

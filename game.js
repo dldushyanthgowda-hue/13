@@ -1027,7 +1027,7 @@ function discoverNearPlayer(){
   if(!P.onFoot)return;
   for(const poi of discoverables){if(discoveredSet.has(poi.id)||Math.hypot(P.x-poi.x,P.z-poi.z)>poi.radius)continue;discoveredSet.add(poi.id);S.discovered.push(poi.id);S.cash+=poi.reward;save();toast("DISCOVERED  "+poi.name+"  +₹"+poi.reward);break}
 }
-function cityBuildingPool(city){return city?.id==="metro"?allBlds:blds}
+function cityBuildingPool(city){return city?.id==="coast"?[]:city?.id==="metro"?allBlds:blds}
 function buildingExtents(w,d,angle=0){return{x:Math.abs(Math.cos(angle))*w/2+Math.abs(Math.sin(angle))*d/2,z:Math.abs(Math.sin(angle))*w/2+Math.abs(Math.cos(angle))*d/2}}
 function buildingBoxesOverlap(cx,cz,w,d,angle,other,pad=4){
   const a=buildingExtents(w,d,angle),o=buildingExtents(other.w||0,other.d||0,other.ang||0);return Math.abs(cx-other.cx)<Math.max(20,a.x+o.x+pad)&&Math.abs(cz-other.cz)<Math.max(20,a.z+o.z+pad);
@@ -1360,7 +1360,7 @@ const crowdClothes=[0x2d7f78,0xb9573f,0x355b87,0x9b713c,0x76558e,0x3f7851,0xd0a1
 for(let i=0;i<10;i++){const look={shirt:crowdClothes[i],trouser:i%3===0?0x433a34:0x303d50,skin:[0x925c40,0xa86f4d,0x754a35,0xb17a55][i%4],sash:crowdClothes[(i+3)%crowdClothes.length]},figure=makePlayerAvatar(look);figure.group.visible=false;sc.add(figure.group);pedestrians.push({...figure,active:false,x:0,z:0,axis:"z",dir:1,speed:1,city:"",min:0,max:0,phase:0})}
 function placePedestrian(person,city){
   person.active=false;person.group.visible=false;const space=city.blockSize,offset=city.roadWidth*.5+2.2;
-  if(city.id==="metro"){
+  if(city.layout){
     for(let tries=0;tries<40;tries++){
       const lane=WorldManager.pedestrianLaneNear(P.x,P.z);if(!lane||Math.hypot(lane.x-P.x,lane.z-P.z)<18||solidFootAt(lane.x,lane.z,person))continue;
       person.x=lane.x;person.z=lane.z;person.min=lane.min;person.max=lane.max;person.axis=lane.axis;person.dir=rnd()<.5?-1:1;person.speed=.72+rnd()*.58;person.city=city.id;person.phase=rnd()*Math.PI*2;person.active=true;return true;
@@ -2231,7 +2231,7 @@ function updateTrafficPhysics(dt,playerStart){
     if(pair){const to=trafficRecoveryMove(t,pair,dt);movers.push({t,from,to,teleported:false,recovering:true});return}
     if(t.waitingPairs.size){t.v=0;movers.push({t,from,to:from,teleported:false,waiting:true});return}
     updateTrafficFollowing(t,dt);
-    const city=WorldManager.cityAt(t.x,t.z),path=city?.id==="metro"&&t.trafficRoute?WorldManager.advanceTraffic(t.x,t.z,t.trafficRoute,t.v*dt):null,tx=path?.x??(t.x+Math.sin(t.ang)*t.v*dt),tz=path?.z??(t.z-Math.cos(t.ang)*t.v*dt),nextAngle=path?.ang??t.ang,desired=vehicleBody(t.m,tx,tz,nextAngle);
+    const city=WorldManager.cityAt(t.x,t.z),path=city?.layout&&t.trafficRoute?WorldManager.advanceTraffic(t.x,t.z,t.trafficRoute,t.v*dt):null,tx=path?.x??(t.x+Math.sin(t.ang)*t.v*dt),tz=path?.z??(t.z-Math.cos(t.ang)*t.v*dt),nextAngle=path?.ang??t.ang,desired=vehicleBody(t.m,tx,tz,nextAngle);
     const roadFraction=trafficRoadFraction(from,desired);
     if(roadFraction<1){const travel=vehiclePathLength(from,desired),safeT=Math.max(0,roadFraction-Math.min(roadFraction,.025/Math.max(travel,.025)));t.v=0;movers.push({t,from,to:VehicleCollision.poseAt(from,desired,safeT),teleported:false,roadBlocked:true,routeState:null});return}
     const wallHit=vehicleWorldHit(from,desired);
@@ -2271,7 +2271,7 @@ function updateTrafficPhysics(dt,playerStart){
   for(const mover of movers){
     const {t,from,to}=mover;t.x=to.x;t.z=to.z;t.ang=to.angle;
     if(mover.routeState&&mover.routeTarget&&Math.hypot(to.x-mover.routeTarget.x,to.z-mover.routeTarget.z)<1.4)t.trafficRoute=mover.routeState;
-    else if(WorldManager.cityAt(to.x,to.z)?.id==="metro")t.trafficRoute=WorldManager.rebindTrafficPath(to.x,to.z,to.angle);
+    else if(WorldManager.cityAt(to.x,to.z)?.layout)t.trafficRoute=WorldManager.rebindTrafficPath(to.x,to.z,to.angle);
     else t.trafficRoute=null;
     const axes=VehicleCollision.axes(t.ang),signedTravel=(to.x-from.x)*axes.forward[0]+(to.z-from.z)*axes.forward[1];
     (t.m.userData.wheels||[]).forEach(w=>{w.spin.rotation.x+=signedTravel/w.radius});
