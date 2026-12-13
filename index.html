@@ -52,80 +52,16 @@
 <div class="world-hint hide" id="flightStatus" role="status"></div>
 <div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
 <div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
-<div class="ov garage-screen hide" id="garage">
-  <div id="vehicleStage" class="vehicle-stage" aria-label="Drag to rotate the car">
-    <label class="stage-views" for="showroomView"><span>Showroom camera</span>
-      <select id="showroomView"><option value="orbit">Auto orbit</option><option value="front">Front</option><option value="front-left">Front left</option><option value="left">Left</option><option value="rear-left">Rear left</option><option value="rear">Rear</option><option value="rear-right">Rear right</option><option value="right">Right</option><option value="front-right">Front right</option><option value="top">Top</option><option value="manual" hidden>Manual orbit</option></select>
-    </label>
-  </div>
-  <header class="garage-top">
-    <div class="brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
-    <nav class="mode-tabs" aria-label="Game sections">
-      <button class="tab active" id="tabGarage">Garage</button>
-      <button class="tab" id="mFree">Free drive</button>
-    </nav>
-    <div class="garage-balance"><small>CASH · RUPEES</small><b id="garageCash">₹0</b><span>BEST <b id="best">0</b> m</span></div>
-  </header>
-  <main class="garage-main">
-    <section class="garage-identity">
-      <h1 id="carName">Kestrel R</h1>
-      <p id="carStats">Drive the left side of a connected Indian-inspired world</p>
-    </section>
-    <section class="garage-panel">
-      <section id="driveBrief" class="hide" aria-label="Free drive">
-        <span class="eyebrow">Bharat Open Roads</span><h2>Free drive</h2>
-        <p>Start on Suryanagar Mainland. Drive east to Naral Isle, or visit the ferry and air terminal for Konkan Coast and Beacon Cay.</p>
-        <dl class="trip-facts"><div><dt>Departure</dt><dd>Suryanagar</dd></div><div><dt>Vehicle</dt><dd id="tripCar"></dd></div><div><dt>Places discovered</dt><dd id="tripPlaces"></dd></div><div><dt>Longest drive</dt><dd id="tripBest"></dd></div></dl>
-        <button id="tripGarage" class="btn" type="button">Change vehicle</button>
-      </section>
-      <section id="sellerCard" hidden aria-live="polite"><strong>Meera · Sales advisor</strong><p id="sellerPitch"></p><button class="option-chip" id="leaveSeller">Back to showroom floor</button></section>
-      <div class="panel-heading"><div><span class="eyebrow">Vehicle setup</span><h2 id="panelCarName">Kestrel R</h2></div><span class="panel-step" id="panelStep"></span></div>
-      <dl class="performance" id="panelCarStats"><div><dt>Top speed</dt><dd id="statSpeed"></dd><i></i></div><div><dt>Acceleration</dt><dd id="statAccel"></dd><i></i></div><div><dt>Handling</dt><dd id="statHandling"></dd><i></i></div></dl>
-      <div class="custom-section garage-collection"><h3>Car collection</h3>
-        <div class="car-carousel">
-          <button class="car-arrow" id="prevCar" type="button" aria-label="Previous car">&#8249;</button>
-          <div class="car-summary" aria-live="polite"><b id="catalogName"></b><span id="catalogType"></span><small id="catalogStep"></small></div>
-          <button class="car-arrow" id="nextCar" type="button" aria-label="Next car">&#8250;</button>
-        </div>
-        <button class="btn purchase" id="buyCar" type="button"></button>
-        <p id="note" class="garage-note" role="status" aria-live="polite"></p>
-      </div>
-      <section class="custom-section hide" id="aravalliSetup"><h3>Aravalli 110 · Inspection</h3>
-        <div class="option-list" aria-label="Open individual doors"><button class="option-chip" data-panel="frontLeft">Front left</button><button class="option-chip" data-panel="frontRight">Front right</button><button class="option-chip" data-panel="rearLeft">Rear left</button><button class="option-chip" data-panel="rearRight">Rear right</button><button class="option-chip" data-panel="tailgate">Rear tailgate</button></div>
-        <div class="veloce-option-group"><button class="option-chip" id="allPanels">Open all doors</button> <button class="option-chip" id="cargoView">Inspect cargo bay</button></div>
-        <div class="veloce-option-group"><b>Roof finish</b><div class="option-list"><button class="option-chip" data-roof="limestone">Limestone</button><button class="option-chip" data-roof="body">Body color</button><button class="option-chip" data-roof="black">Graphite</button></div></div>
-        <button class="option-chip" id="rackSwitch">Roof rack</button>
-      </section>
-      <div class="custom-section hide" id="veloceCustomization"><h3>Kestrel R · Exterior setup</h3><button type="button" class="option-chip" id="inspectDoor" aria-pressed="false">Open canopy</button>
-        <div class="veloce-option-group"><b>Body paint</b><div class="swatches" id="velocePaintOptions" aria-label="Kestrel R paint colors"></div><div class="option-list" id="veloceFinishOptions" aria-label="Kestrel R paint finishes"></div></div>
-        <div class="veloce-option-group"><b>Racing decals</b><div class="option-list" id="veloceDecalOptions"></div></div>
-        <div class="veloce-option-group"><b>Forged wheel finish</b><div class="swatches" id="veloceWheelColorOptions" aria-label="Kestrel R wheel colors"></div></div>
-      </div>
-      <div class="custom-section shared-custom-section"><h3>Paint</h3><div class="swatches" id="paintOptions" aria-label="Car paint colors"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Paint finish</h3><div class="option-list" id="paintFinishOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Glass tint</h3><div class="option-list" id="glassTintOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Decals</h3><div class="option-list" id="decalOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Wheel design</h3><div class="option-list" id="wheelStyleOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Rim color</h3><div class="swatches" id="wheelColorOptions" aria-label="Wheel finish colors"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Tire setup</h3><div class="option-list" id="tireOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Cabin trim</h3><div class="swatches" id="interiorColorOptions" aria-label="Interior colors"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Mirrors</h3><div class="option-list" id="mirrorOptions"></div></div>
-      <div class="custom-section shared-custom-section"><h3>Headlights</h3><div class="option-list" id="headlightOptions"></div></div>
-      <p class="garage-help">Drive: W / S and A / D · E exits when stopped. On foot: WASD to explore Indian landmarks, Shift to jog, E to re-enter. Drag the world to look around.</p>
-    </section>
-  </main>
-  <footer class="garage-footer"><div class="selected-mode"><span class="live-dot"></span><span id="modeLabel">FREE DRIVE</span></div><button class="btn go" id="start">Start free drive <span aria-hidden="true">→</span></button></footer>
-</div>
 <div class="ov hide" id="pauseOv"><div class="card pause-card">
   <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1>
   <dl class="control-list"><div><dt>Drive / walk</dt><dd>WASD / arrows</dd></div><div><dt>Cycle camera</dt><dd>C</dd></div><div><dt>Roadbook</dt><dd>M</dd></div><div><dt>Enter / exit car</dt><dd>E</dd></div></dl>
   <div class="sound-control"><div><b>Engine sound</b><small>Adjust driving volume</small></div><button class="sound-toggle" id="soundToggle" aria-pressed="true">On</button></div>
   <label class="volume-control" for="volume"><span>Volume</span><b id="volumeValue">35%</b><input id="volume" type="range" min="0" max="100" value="35"></label>
-  <div class="row pause-actions"><button class="btn go" id="resume">Resume journey</button><button class="btn" id="pauseGarage">Garage</button></div>
+  <div class="row pause-actions"><button class="btn go" id="resume">Resume journey</button></div>
 </div></div>
 <div class="ov hide" id="over"><div class="card">
   <h1 id="ot">Crashed</h1><p id="os"></p>
-  <div class="row"><button class="btn go" id="again">Drive again</button><button class="btn" id="toGarage">Garage</button></div>
+  <div class="row"><button class="btn go" id="again">Return home</button></div>
 </div></div>
 <div class="ov hide loading-screen" id="loadingOv" role="status" aria-live="polite" aria-busy="true">
   <section class="loading-card" aria-label="Preparing the world">
@@ -152,7 +88,7 @@
 <script src="kestrel-r.js"></script>
 <script src="aarav-shapes.js"></script>
 <script src="aarav.js"></script>
-<script src="mainland-showroom.js"></script>
+<script src="street-life.js"></script>
 <script src="traffic-lanes.js"></script>
 <script src="game.js"></script>
 </body>

@@ -1,19 +1,19 @@
 # Cars 13: Bharat Open Roads
 
-A third-person open-world driving and walking game built with Three.js. Explore Suryanagar Mainland and three islands. Drive across the bridge to Naral Fish Market and Naral Cruise Terminal. The harbour offers cruise-ship and passenger-launch crossings through Island transport in the Roadbook. Reach Konkan Coast and Beacon Cay by ferry or scheduled aircraft. In Roadbook → Island transport, select a destination and buy a plane ticket at the terminal. Walk to the yellow mark beside the aircraft and press E or Board plane. Unused tickets can be refunded in the Roadbook. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your garage cash. The economy uses Indian rupees and lakh/crore number grouping.
+A third-person open-world driving and walking game built with Three.js. Explore Suryanagar Mainland and three islands. Drive across the bridge to Naral Fish Market and Naral Cruise Terminal. The harbour offers cruise-ship and passenger-launch crossings through Island transport in the Roadbook. Reach Konkan Coast and Beacon Cay by ferry or scheduled aircraft. In Roadbook → Island transport, select a destination and buy a plane ticket at the terminal. Walk to the yellow mark beside the aircraft and press E or Board plane. Unused tickets can be refunded in the Roadbook. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your cash. The economy uses Indian rupees and lakh/crore number grouping.
 
-Opening or refreshing the game starts you on foot outside Suryanagar Motors, including when you have a saved collection. Walk through the glass frontage, speak with Meera, and browse the existing nine-car collection. Collect an owned car outside and use the normal entry control to drive away. Returning players can find the showroom through Roadbook destinations.
+Each session starts at home on the mainland. Walk out to your personal Kestrel R, a bicycle or a motor scooter. You can also take parked vehicles and passing city traffic. Vehicles you leave stay where you parked them during the session. Find your home in Roadbook destinations.
 
 ## Controls
 - In a car: W / S accelerate and brake, A / D steer, E exits when stopped.
-- On foot: W / A / S / D move, hold Shift or the touch JOG button to jog, E returns to your car. Walk close to landmarks to discover them and earn rewards.
+- On foot: W / A / S / D move, hold Shift or the touch JOG button to jog, E enters the nearest vehicle. Walk close to landmarks to discover them and earn rewards.
 - Drag the open world to orbit the third-person camera. Use the on-screen controls on touch devices.
 - Escape opens the pause menu. The map button opens the regional map.
 
 ## Files
 - `index.html` — page structure
-- `style.css` — HUD, garage and menu styling
-- `game.js` — all game logic (driving, traffic, garage, free drive)
+- `style.css` — HUD and menu styling
+- `game.js` — all game logic (driving, traffic, walking, free drive)
 - `world-system.js` — connected regions, Indian-inspired landmarks, roads, terrain and map
 - `vehicle-system.js` and `veloce-rs-model.js` — shared vehicle builder and Veloce model
 - `vendor/three.min.js`, `vendor/GLTFLoader.js` and `vendor/THREE-LICENSE.txt` — local Three.js r128 runtime, glTF loader and license

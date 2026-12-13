@@ -77,15 +77,7 @@ shadowGradient.addColorStop(0,"rgba(0,0,0,.42)");shadowGradient.addColorStop(.48
 const shadowTexture=new THREE.CanvasTexture(shadowCanvas);shadowTexture.encoding=THREE.sRGBEncoding;
 const showroomShadow=new THREE.Mesh(new THREE.PlaneGeometry(2.9,5.25),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity:.72,depthWrite:false}));
 showroomShadow.rotation.x=-Math.PI/2;showroomShadow.position.y=.006;showroomShadow.renderOrder=1;sc.add(showroomShadow);
-const showroomStage=new THREE.Group();
-const stageBase=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.38,.16,96),new THREE.MeshStandardMaterial({color:0x202631,metalness:.52,roughness:.34}));stageBase.position.y=-.085;showroomStage.add(stageBase);
-const stageRim=new THREE.Mesh(new THREE.TorusGeometry(3.19,.025,8,96),new THREE.MeshStandardMaterial({color:0x39b9aa,emissive:0x103c38,emissiveIntensity:.75,metalness:.62,roughness:.28}));stageRim.rotation.x=Math.PI/2;stageRim.position.y=.003;showroomStage.add(stageRim);
-const stageFloor=new THREE.Mesh(new THREE.CircleGeometry(3.10,96),new THREE.MeshStandardMaterial({color:0x151a23,metalness:.28,roughness:.52}));stageFloor.rotation.x=-Math.PI/2;stageFloor.position.y=.003;showroomStage.add(stageFloor);sc.add(showroomStage);
-const showroomLights=new THREE.Group();
-for(const [color,intensity,distance,x,y,z] of [[0xffe2bd,.82,16,-3.8,5.2,-3.2],[0x80c9ff,.66,15,3.6,4.3,-1.2],[0xffb76b,.52,14,0,4.6,4.0]]){
-  const light=new THREE.PointLight(color,intensity,distance,1.65);light.position.set(x,y,z);showroomLights.add(light);
-}
-sc.add(showroomLights);
+
 const lam=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});
 const vehicleModelLoader=new C13VehicleSystem.VehicleModelLoader(THREE);
 const carLoftCache=new Map();
@@ -1107,12 +1099,12 @@ function makeAutoRickshaw(){
   box(.94,.53,.07,glass,0,1.18,-.66);for(const side of [-1,1]){box(.08,.58,.09,dark,side*.57,1.2,-.68);box(.08,.5,.09,dark,side*.57,1.2,.36);box(.08,.08,1.02,dark,side*.57,1.48,-.12);box(.52,.56,.055,glass,side*.31,1.2,.37);box(.43,.3,.34,green,side*.72,.61,.02);box(.4,.12,.17,metal,side*.76,.72,-.7);box(.2,.17,.12,lamp,side*.48,.87,-.83);box(.22,.1,.12,red,side*.47,.59,.97)}
   box(.65,.24,.32,dark,0,.96,.57);box(.5,.28,.14,metal,0,1.73,.02);box(.52,.22,.12,green,0,1.71,.02);
   const wheels=[];function wheel(x,z,front){const steer=new THREE.Group();steer.position.set(x,.34,z);g.add(steer);const spin=new THREE.Group();steer.add(spin);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),dark);tire.rotation.z=Math.PI/2;spin.add(tire);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.2,12),metal);hub.rotation.z=Math.PI/2;spin.add(hub);wheels.push({steering:steer,spin,front,radius:.34})}
-  wheel(0,-.78,true);wheel(-.61,.66,false);wheel(.61,.66,false);g.userData.wheels=wheels;g.userData.rickshaw=true;g.userData.collisionHalfLength=1.12;g.userData.collisionHalfWidth=.78;g.userData.trafficLength=2.24;g.userData.trafficWidth=1.56;return g;
+  wheel(0,-.78,true);wheel(-.61,.66,false);wheel(.61,.66,false);g.userData.wheels=wheels;g.userData.trafficKind="auto";g.userData.rickshaw=true;g.userData.collisionHalfLength=1.12;g.userData.collisionHalfWidth=.78;g.userData.trafficLength=2.24;g.userData.trafficWidth=1.56;return g;
 }
 function makeMumbaiTaxi(){
   const g=mk(0x222725,{traffic:true}),yellow=lam(0xe9b931),black=lam(0x181b19),sign=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.38),yellow);sign.position.set(0,1.63,0);g.add(sign);const badge=new THREE.Mesh(new THREE.BoxGeometry(.46,.13,.12),black);badge.position.set(0,1.64,0);g.add(badge);
   for(const side of [-1,1]){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.055,.24,1.38),yellow);stripe.position.set(side*1.015,.82,.08);g.add(stripe)}
-  return g;
+  g.userData.trafficKind="taxi";return g;
 }
 function makeScooter(){
   const g=new THREE.Group(),paint=lam([0x34785c,0x265978,0xc45b39,0xc5a43b][Math.floor(rnd()*4)]),dark=lam(0x222628),rubber=lam(0x17191a),metal=lam(0xb8b7ad),lamp=lam(0xffe7a4),glass=new THREE.MeshLambertMaterial({color:0x293a3e,transparent:true,opacity:.78});
@@ -1126,7 +1118,7 @@ function makeScooter(){
   part(new THREE.CylinderGeometry(.22,.29,.57,9),shirt,0,1.38,.12,-.17);part(new THREE.SphereGeometry(.16,12,9),skin,0,1.77,-.02);part(new THREE.SphereGeometry(.19,12,8),helmet,0,1.85,-.02);part(new THREE.BoxGeometry(.24,.07,.08),dark,0,1.84,-.19);
   const limb=(a,b,r,m)=>{const d=new THREE.Vector3().subVectors(b,a),o=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),8),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());rider.add(o)};
   for(const side of [-1,1]){limb(new THREE.Vector3(side*.2,1.55,.02),new THREE.Vector3(side*.25,1.38,-.72),.075,shirt);limb(new THREE.Vector3(side*.25,1.38,-.72),new THREE.Vector3(side*.25,1.4,-.91),.06,skin);limb(new THREE.Vector3(side*.13,1.15,.28),new THREE.Vector3(side*.24,.68,.55),.105,trouser);limb(new THREE.Vector3(side*.24,.68,.55),new THREE.Vector3(side*.22,.43,.8),.09,trouser);part(new THREE.BoxGeometry(.2,.1,.3),dark,side*.22,.4,.84)}
-  g.add(rider);g.userData.wheels=wheels;g.userData.trafficKind="scooter";g.userData.collisionHalfLength=1.16;g.userData.collisionHalfWidth=.48;g.userData.trafficLength=2.32;g.userData.trafficWidth=.96;g.userData.trafficSpeed=[11,18];return g;
+  g.add(rider);g.userData.rider=rider;g.userData.wheels=wheels;g.userData.trafficKind="scooter";g.userData.collisionHalfLength=1.16;g.userData.collisionHalfWidth=.48;g.userData.trafficLength=2.32;g.userData.trafficWidth=.96;g.userData.trafficSpeed=[11,18];return g;
 }
 function makeCityBus(){
   const g=new THREE.Group(),cream=lam(0xe4d6b7),red=lam(0xb64436),dark=lam(0x252a2c),glass=lam(0x34494e),rubber=lam(0x17191a),metal=lam(0xaeb0a8),lamp=lam(0xffe7a4);
@@ -1144,10 +1136,16 @@ function makeCityBus(){
   g.userData.wheels=wheels;g.userData.trafficKind="bus";g.userData.collisionHalfLength=4.28;g.userData.collisionHalfWidth=1.36;g.userData.trafficLength=8.56;g.userData.trafficWidth=2.72;g.userData.trafficSpeed=[6,10];return g;
 }
 /* ---------- traffic: left-hand flow, with Mumbai taxis and auto-rickshaws ---------- */
-const TN=14,T=[],TC=[0xf0bf3b,0xe9e7dc,0x286a4e,0xd65b46,0x91a4a8,0x272c30],trafficContactPairs=new Map();let trafficClock=0;
-for(let i=0;i<TN;i++){const variety=i%7,m=variety===0?makeAutoRickshaw():variety===1?makeMumbaiTaxi():variety===2?makeScooter():variety===3?makeCityBus():mk(TC[i%TC.length],{traffic:true});m.visible=false;sc.add(m);T.push({id:i,m,x:0,z:0,ang:0,v:0,nm:0,active:false,retry:0,aiState:"DRIVING",waitingPairs:new Set(),recoveryPair:null,trafficRoute:null})}
+const TN=14,T=[],trafficContactPairs=new Map();let trafficClock=0;
+for(let i=0;i<TN;i++){
+  const variety=i%7,index=variety-2+Math.floor(i/7)*3;
+  const m=variety===0?makeAutoRickshaw():variety===1?makeMumbaiTaxi():variety===2?makeScooter():variety===3?makeCityBus():mk(CARS[index].c,{traffic:true,model:CARS[index].model});
+  if(variety>=4){m.userData.catalogIndex=index;applyVehicleCollider(m,CARS[index],appearance(index))}
+  m.visible=false;sc.add(m);T.push({id:i,m,x:0,z:0,ang:0,v:0,nm:0,active:false,retry:0,aiState:"DRIVING",waitingPairs:new Set(),recoveryPair:null,trafficRoute:null});
+}
 const trafficLanes=C13TrafficLanes.candidates(WorldManager);
 function placeT(t){
+  if(t.taken)return;
   t.active=false;t.m.visible=false;t.retry=1+rnd();t.v=0;
   const active=T.filter(o=>o.active),used=new Set(active.map(o=>o.lane));
   const nearby=trafficLanes.filter(l=>l.valid!==false&&Math.hypot(l.x-P.x,l.z-P.z)<430)
@@ -1188,14 +1186,14 @@ function makePlayerAvatar(look={}){
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.72),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity:.48,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
   return{group:root,legs,arms};
 }
-const dealer=buildMainlandShowroom(THREE,sc,CARS,(c,i)=>mk(c.c,{...appearance(i),model:c.visualModel||c.model}),makePlayerAvatar({shirt:0x205b65,trouser:0x293444}));
-let sellerMode=false;
+const home=buildPlayerHome(THREE,sc);
+const streetParking=new Map(),initialParking=new Map();
+let personalCar;
 const playerAvatar=makeAarav(THREE);sc.add(playerAvatar.group);
-const reviewParams=new URLSearchParams(location.search),reviewView=reviewParams.get("view"),reviewCar=reviewParams.has("car")?Number(reviewParams.get("car")):null;
-let garageSection="garage",state="menu",sel=0,distTotal=0,run=0,cd=0,toastT=0,last=0,orbit=({front45:-Math.PI*.75,front:Math.PI,side:-Math.PI/2,rear:0,rear45:-Math.PI/4}[reviewView]??-Math.PI*.72),orbitPitch=reviewView==="top"?1.48:.22,orbitAuto=!reviewView&&!matchMedia("(prefers-reduced-motion: reduce)").matches,curTurn=0,AC,osc,gn,engineFilter;
+let state="loading",distTotal=0,run=0,cd=0,toastT=0,last=0,curTurn=0,AC,osc,gn,engineFilter;
 const driveViews=["Chase","Wide","Bumper"];
 if(!driveViews.includes(S.driveView))S.driveView=driveViews[0];
-let garageReturn=false,dragX=null,dragY=null,returnCar=0,garageMessage="",driveCamOrbit=0,lookDrag=null;
+let driveCamOrbit=0,lookDrag=null;
 let mapDrawTimer=0;
 S.soundEnabled=S.soundEnabled!==false;S.volume=Number.isFinite(S.volume)?clamp(S.volume,0,1):.35;
 let roadbook=null, selectedRoute=null, regionalMap=false, routeTab="tour";
@@ -1241,7 +1239,8 @@ function vehicleWorldHit(from,to){
     const hit=VehicleCollision.sweptBoxes(from,to,staticBox,staticBox);
     if(hit!==null&&(first===null||hit<first))first=hit;
   };
-  for(const b of dealer.barriers)testBox(b.x,b.z,b.w/2,b.d/2);
+  for(const [mesh,p] of streetParking){const b=vehicleBody(mesh,p.x,p.z,p.ang);testBox(p.x,p.z,b.halfWidth,b.halfLength,p.ang)}
+  for(const b of home.barriers)testBox(b.x,b.z,b.w/2,b.d/2);
   const airport=PLACES.find(p=>p.kind==="airport");
   if(airport){
     const blocks=[[-101,60,101,104],[-147,73,-107,99],[-103,4,-85,58],[-9,4,9,58],[85,4,103,58],[168,60,186,78],[177,-43,251,9]];
@@ -1265,19 +1264,23 @@ function vehicleWorldHit(from,to){
   return first;
 }
 function parkedVehicleAt(x,z){
-  if(!P.onFoot||!P.parked)return false;
-  const dx=x-P.parked.x,dz=z-P.parked.z,a=P.parked.ang,lx=Math.cos(a)*dx+Math.sin(a)*dz,lz=-Math.sin(a)*dx+Math.cos(a)*dz;
-  return Math.abs(lx)<1.42&&Math.abs(lz)<2.45;
+  function contains(mesh,p){
+    const b=vehicleBody(mesh,p.x,p.z,p.ang),dx=x-p.x,dz=z-p.z,c=Math.cos(p.ang),s=Math.sin(p.ang);
+    return Math.abs(c*dx+s*dz)<b.halfWidth+.2&&Math.abs(-s*dx+c*dz)<b.halfLength+.2;
+  }
+  if(P.onFoot&&P.parked&&contains(P.car,P.parked))return true;
+  for(const [mesh,p] of streetParking)if(contains(mesh,p))return true;
+  return false;
 }
 function solidFootAt(x,z,ignorePerson=null){
-  if(dealer.barriers.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3))return true;
+  if(home.barriers.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3))return true;
   if(WorldManager.solidAt(x,z,.42)||WorldManager.waterAt(x,z)||airportTerminalAt(x,z,.42)||parkingColumnAt(x,z)||parkedVehicleAt(x,z))return true;
   if(PLACES.some(p=>p.kind!=="park"&&Math.abs(x-p.x)<({airport:280,station:16,cafe:8,pub:8,hospital:13,police:13,fire:12,civic:13,hotel:12,school:13,mall:15,market:15,cinema:15,arena:14,harbor:16}[p.kind]||12)+.42&&Math.abs(z-p.z)<({airport:210,station:11,cafe:7,pub:7,hospital:10,police:10,fire:12,civic:10,hotel:11,school:11,mall:10,market:10,cinema:10,arena:14,harbor:8}[p.kind]||10)+.42))return true;
   if(allBlds.some(b=>b.group&&buildingActiveAt(b,x,z)&&buildingHitAt(b,x,z,.42)))return true;
   if(pedestrians.some(person=>person!==ignorePerson&&person.active&&Math.hypot(x-person.x,z-person.z)<.82))return true;
   return T.some(t=>t.active&&Math.hypot(x-t.x,z-t.z)<1.65);
 }
-let boarding=null,garageDoor=false,garageDoorAngle=0;
+let boarding=null;
 function doorLanding(car){
   return {x:car.x+2.1*Math.cos(car.ang),z:car.z+2.1*Math.sin(car.ang)};
 }
@@ -1293,7 +1296,7 @@ function animateBoarding(dt){
   const a=car.ang,dx=b.spot.x-car.x,dz=b.spot.z-car.z;
   const actor=playerAvatar.group;
   actor.position.set(car.x+dx*travel,car.y-.75*(1-travel)+.18*Math.sin(travel*Math.PI),car.z+dz*travel);
-  if(sel===1){
+  if(P.car.userData.catalogIndex===1){
     const seated=1-travel;
     actor.position.x+=seated*(.43*Math.cos(a)+.2*Math.sin(a));
     actor.position.z+=seated*(.43*Math.sin(a)-.2*Math.cos(a));
@@ -1302,7 +1305,7 @@ function animateBoarding(dt){
   actor.rotation.set(-.28*(1-travel),-a-travel*Math.PI*.45,0);
   playerAvatar.legs.forEach((leg,i)=>leg.rotation.x=-1.1*(1-travel)+(i?1:-1)*.54*Math.sin(2*Math.PI*travel));
   playerAvatar.arms[1].rotation.x=-1.6*(ease(0,.22)-ease(.85,1.2)+ease(1.92,2.14)-ease(2.55,2.8));
-  P.car.userData.visual.userData.setDoor(open);
+  rideVisual().setDoor(open);
   cam.position.set(car.x+4.5*Math.cos(a)+2.5*Math.sin(a),car.y+2.15,car.z+4.5*Math.sin(a)-2.5*Math.cos(a));cam.lookAt(car.x,car.y+.85,car.z);cam.fov=54;cam.updateProjectionMatrix();
   if(b.time<2.8)return;
   P.onFoot=!b.enter;P.parked=b.enter?null:car;P.x=b.enter?car.x:b.spot.x;P.z=b.enter?car.z:b.spot.z;P.ang=a;P.footYaw=a;P.footPitch=.2;
@@ -1311,27 +1314,23 @@ function animateBoarding(dt){
 }
 function startBoarding(car,spot,enter){
   boarding={car,spot,enter,time:0};P.v=0;clearDriveInput();silenceEngine();
-  $("interactButton").disabled=true;$("worldHint").textContent=(enter?"Entering ":"Exiting ")+CARS[sel].n;
+  $("interactButton").disabled=true;$("worldHint").textContent=(enter?"Entering ":"Exiting ")+rideSpec().n;
 }
-$("inspectDoor").onclick=()=>{garageDoor=!garageDoor;$("inspectDoor").textContent=garageDoor?"Close canopy":"Open canopy";$("inspectDoor").setAttribute("aria-pressed",String(garageDoor))};
 function tryInteract(){
   if(boarding)return;
   if(state!=="play"||!$("mapOv").classList.contains("hide"))return;
   if(P.onFoot){
     if(readyToFly()){boardFlight();return}
-    if(dealer.atSeller(P.x,P.z)){openSeller();return}
-    if(!P.parked)return;
-    const car=P.parked;if(Math.hypot(P.x-car.x,P.z-car.z)>5.2){toast("Your car is "+Math.round(Math.hypot(P.x-car.x,P.z-car.z))+" m away");return}
-    if(sel===0||sel===1){
-      if(!nearBoardingDoor(car)){toast("Walk to the right-side entry");return}
-      startBoarding(car,{x:P.x,z:P.z},true);return;
-    }
-    clearDriveInput();P.x=car.x;P.z=car.z;P.y=car.y;P.ang=car.ang;P.v=0;P.garageFloor=car.garageFloor;P.ramp=car.ramp;curTurn=car.turn||0;P.parked=null;P.onFoot=false;toast("Back in the car");return;
+    const target=nearestRide();if(!target)return;
+    snd();if(AC?.state==="suspended")AC.resume();
+    selectRide(target);const car=P.parked;
+    if(rideVisual().setDoor){startBoarding(car,doorLanding(car),true);return}
+    clearDriveInput();P.x=car.x;P.z=car.z;P.y=car.y;P.ang=car.ang;P.v=target.traffic?.v||0;P.garageFloor=car.garageFloor;P.ramp=car.ramp;curTurn=car.turn||0;P.parked=null;P.onFoot=false;toast(rideSpec().n);return;
   }
   if(P.garageFloor>0){toast("Return to street level before getting out");return}
   if(Math.abs(P.v)>1.2||P.ramp){toast("Stop safely before getting out");return}
   const car={x:P.x,z:P.z,y:P.y,ang:P.ang,garageFloor:P.garageFloor,ramp:P.ramp,turn:curTurn},rightX=Math.cos(car.ang),rightZ=Math.sin(car.ang),forwardX=Math.sin(car.ang),forwardZ=-Math.cos(car.ang);
-  if(sel===0||sel===1){
+  if(rideVisual().setDoor){
     const spot=doorLanding(car);
     if(solidFootAt(spot.x,spot.z)){toast("The right side is blocked");return}
     startBoarding(car,spot,false);return;
@@ -1344,20 +1343,20 @@ function tryInteract(){
 function updateInteractionUI(){
   const hint=$("worldHint"),button=$("interactButton"),runButton=$("runButton");if(!hint||!button||!runButton)return;
   let hintText,buttonText,disabled;
-  if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=(sel===0||sel===1)&&P.parked?nearBoardingDoor(P.parked):distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":(sel===0||sel===1)?"RIGHT-SIDE ENTRY":"FIND CAR";disabled=!near}
-  else{hintText="WASD to drive  |  E to exit at street level when stopped  |  Keep left  |  Drag to look";buttonText="EXIT CAR";disabled=Math.abs(P.v)>1.2||!!P.ramp||P.garageFloor>0}
-  if(P.onFoot&&dealer.inside(P.x,P.z)){
-    hintText="Meera: Welcome! We have sports cars, off-road SUVs and grand tourers. Come over and I’ll show you.";
-    buttonText="BROWSE WITH MEERA";disabled=!dealer.atSeller(P.x,P.z);
-  }else if(P.onFoot&&!P.parked){
-    hintText="Walk through the open entrance at Suryanagar Motors to meet the seller.";buttonText="MEET THE SELLER";disabled=true;
+  if(P.onFoot){
+    const target=nearestRide(),data=target?.mesh.userData;
+    buttonText=data?"ENTER "+(CARS[data.catalogIndex]||streetSpecs[data.trafficKind]||streetSpecs.car).n.toUpperCase():"FIND A RIDE";
+    disabled=!target;hintText=home.inside(P.x,P.z)?"Walk through the front door. Your Kestrel R is on the driveway.":"Walk up to a vehicle and press E or tap Enter.";
+  }else{
+    buttonText=isTwoWheeler()?"DISMOUNT":"EXIT VEHICLE";disabled=Math.abs(P.v)>1.2||!!P.ramp||P.garageFloor>0;
+    hintText="Stop and press E or tap "+buttonText.toLowerCase()+" to get out.";
   }
   const origin=ticketOrigin();
   if(P.onFoot&&origin&&Math.hypot(P.x-origin.gate.x,P.z-origin.gate.z)<55){
     const ready=readyToFly();hintText="Flight to "+WorldManager.lands.find(l=>l.id===S.planeTicket.to).name+" · Walk to the yellow boarding mark beside the plane.";
     buttonText=ready?"BOARD PLANE":"BOARDING GATE";disabled=!ready;
   }
-  const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":"Gas";
+  const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":P.car.userData.trafficKind==="bicycle"?"Pedal":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
   if(hint.textContent!==hintText)hint.textContent=hintText;if(button.textContent!==buttonText)button.textContent=buttonText;button.disabled=disabled;button.setAttribute("aria-label",buttonText.toLowerCase());runButton.classList.toggle("hide",!P.onFoot);
 }
@@ -1452,17 +1451,60 @@ function updateParkingDrive(oldX,oldZ,nextX,nextZ,dx){
   }
   return{ok:true,x:nextX,z:airport.z+PARKING.z+q.z};
 }
-function appearance(i=sel){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:i===0?"racing":"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(i===0?S.kestrelLook:i===1?S.aravalliLook:S.custom[i])};return look}
-const suvPanels=new Set();
-let cargoZoom=false;
-function setCar(i){
-  if(i!==sel){suvPanels.clear();cargoZoom=false}
-  sel=i;if(P.car){C13VehicleSystem.disposeVehicle(P.car,[...carLoftCache.values(),softSphereGeometry]);sc.remove(P.car)}
+function appearance(i){const c=CARS[i],base={color:c.c,paintFinish:c.paintFinish||"metallic",wheelStyle:c.wheelStyle||"five",wheelColor:c.wheelColor??0xb8c3ce,tireWidth:c.tireWidth||.32,tireProfile:c.tireProfile||.27,brakeColor:c.brakeColor||0xc43e35,interiorColor:c.interiorColor||0x25292d,glassTint:.52,decal:i===0?"racing":"none",tire:i===0?"performance":"street",mirror:i===0?"sport":"classic",headlight:"standard"},look={...base,...(i===0?S.kestrelLook:i===1?S.aravalliLook:S.custom[i])};return look}
+function catalogVehicle(i){
   const config=CARS[i],look=appearance(i);
-  P.car=C13VehicleSystem.createVehicleAdapter(THREE,vehicleModelLoader,config,look,()=>mk(config.c,{...look,model:config.visualModel||config.model}));
-  applyVehicleCollider(P.car,config,look);
-  sc.add(P.car);
-  for(const id of suvPanels)P.car.userData.visual.userData.inspect?.(id,true);
+  const mesh=C13VehicleSystem.createVehicleAdapter(THREE,vehicleModelLoader,config,look,()=>mk(config.c,{...look,model:config.visualModel||config.model}));
+  applyVehicleCollider(mesh,config,look);mesh.userData.catalogIndex=i;return mesh;
+}
+function rideVisual(){return (P.car.userData.visual||P.car).userData}
+function rideSpec(){
+  const data=P.car.userData;
+  return CARS[data.catalogIndex]||streetSpecs[data.trafficKind]||streetSpecs.car;
+}
+function streetPose(x,z,ang=0){return {x,z,ang,y:0,turn:0,garageFloor:0,ramp:null}}
+function parkRide(mesh,pose){
+  streetParking.set(mesh,pose);mesh.position.set(pose.x,pose.y,pose.z);mesh.rotation.set(0,-pose.ang,0);mesh.visible=true;
+}
+function initializeStreetVehicles(){
+  personalCar=catalogVehicle(0);sc.add(personalCar);
+  function add(mesh,x,z,angle){sc.add(mesh);initialParking.set(mesh,streetPose(x,z,angle))}
+  add(makeStreetBicycle(THREE),home.x-3,home.z-11,0);
+  const scooter=makeScooter();scooter.userData.rider.visible=false;
+  add(scooter,home.x-7,home.z-11,0);
+  add(catalogVehicle(1),home.x-10,home.z-17,0);
+  for(const land of WorldManager.lands.filter(l=>l.dock)){
+    const p=land.port;
+    add(makeStreetBicycle(THREE),p.x+5,p.z+5,0);
+    add(catalogVehicle(2),p.x+10,p.z+5,0);
+  }
+}
+const streetSpecs={};
+for(const [kind,n,v,a] of [["car","City car",36,11],["taxi","City taxi",34,10],["bus","City bus",23,5],["auto","Auto-rickshaw",19,6],["scooter","Motor scooter",24,8],["bicycle","Bicycle",9,3]]){
+  streetSpecs[kind]={...CARS[0],n,v,a,brakes:kind==="bicycle"?10:24};
+}
+function isTwoWheeler(){return ["scooter","bicycle"].includes(P.car.userData.trafficKind)}
+function nearestRide(){
+  let nearest=null,best=4.6;
+  function consider(mesh,pose,traffic=null){
+    const distance=Math.hypot(P.x-pose.x,P.z-pose.z);
+    if(distance<best){best=distance;nearest={mesh,pose,traffic}}
+  }
+  if(P.parked)consider(P.car,P.parked);
+  for(const [mesh,pose] of streetParking)consider(mesh,pose);
+  for(const t of T)if(t.active)consider(t.m,streetPose(t.x,t.z,t.ang),t);
+  return nearest;
+}
+function selectRide(target){
+  if(target.mesh===P.car)return;
+  if(P.parked)parkRide(P.car,P.parked);
+  const t=target.traffic;
+  if(t){
+    for(const pair of trafficContactPairs.values())if(pair.a===t.id||pair.b===t.id)releaseTrafficPair(pair);
+    t.taken=true;t.active=false;
+    if(t.m.userData.rider)t.m.userData.rider.visible=false;
+  }
+  streetParking.delete(target.mesh);P.car=target.mesh;P.parked=target.pose;
 }
 function toast(s){const e=$("toast");e.textContent=s;e.style.opacity=1;toastT=1.1}
 function snd(){
@@ -1476,7 +1518,7 @@ function snd(){
   }catch(e){AC=null;gn=null}
 }
 function engineReading(){
-  const speed=Math.abs(P.v)/CARS[sel].v;
+  const speed=Math.abs(P.v)/rideSpec().v;
   const gear=P.v<-.15?1:Math.min(6,1+Math.floor(speed*6));
   const revs=speed<1/6?.12+speed*4.8:clamp(.39+(speed*6-gear+1)*.57,.3,1);
   return {gear,revs};
@@ -1484,141 +1526,14 @@ function engineReading(){
 function silenceEngine(){if(gn)gn.gain.setTargetAtTime(0,AC.currentTime,.025)}
 function updateEngine(revs){
   if(!gn)return;
-  if(!S.soundEnabled||P.onFoot){silenceEngine();return}
+  if(!S.soundEnabled||P.onFoot||P.car.userData.trafficKind==="bicycle"){silenceEngine();return}
   const now=AC.currentTime,load=K.g?.95:.5;
   osc.frequency.setTargetAtTime(34+revs*113,now,.055);
   engineFilter.frequency.setTargetAtTime(210+load*revs*1000,now,.09);
   gn.gain.setTargetAtTime(S.volume*(.021+.026*load),now,.06);
 }
 
-/* ---------- garage ---------- */
-function customize(key,value){const look={...appearance(),[key]:value};if(sel===0)S.kestrelLook=look;else if(sel===1)S.aravalliLook=look;else S.custom[sel]=look;save();setCar(sel);drawGarage()}
-const panelButtons=[...document.querySelectorAll("[data-panel]")];
-function pressed(button,value){button.classList.toggle("selected",value);button.setAttribute("aria-pressed",String(value))}
-function refreshSuvControls(){
-  const look=appearance();
-  panelButtons.forEach(b=>pressed(b,suvPanels.has(b.dataset.panel)));
-  $("allPanels").textContent=suvPanels.size===panelButtons.length?"Close all doors":"Open all doors";
-  document.querySelectorAll("[data-roof]").forEach(b=>pressed(b,(look.roof||"limestone")===b.dataset.roof));
-  pressed($("rackSwitch"),look.rack!==false);
-  $("cargoView").textContent=cargoZoom?"Whole vehicle":"Inspect cargo bay";
-}
-function inspectPanel(id,open){
-  if(open)suvPanels.add(id);else suvPanels.delete(id);
-  P.car.userData.visual.userData.inspect(id,open);
-}
-function inspectFrom(view){
-  setGarageView(view);$("showroomView").value=view;
-}
-panelButtons.forEach(b=>b.onclick=()=>{
-  const id=b.dataset.panel,open=!suvPanels.has(id);inspectPanel(id,open);
-  if(open){inspectFrom(id==="tailgate"?"rear-right":id.endsWith("Left")?"left":"right")}
-  cargoZoom=false;refreshSuvControls();
-});
-$("allPanels").onclick=()=>{const open=suvPanels.size!==panelButtons.length;panelButtons.forEach(b=>inspectPanel(b.dataset.panel,open));cargoZoom=false;refreshSuvControls()};
-$("cargoView").onclick=()=>{const zoom=!cargoZoom;inspectFrom("rear");cargoZoom=zoom;if(zoom)inspectPanel("tailgate",true);refreshSuvControls()};
-$("rackSwitch").onclick=()=>customize("rack",appearance().rack===false);
-document.querySelectorAll("[data-roof]").forEach(b=>b.onclick=()=>customize("roof",b.dataset.roof));
-function browseCar(step){garageMessage="";setCar((sel+step+CARS.length)%CARS.length);drawGarage()}
-function buySelectedCar(){
-  const c=CARS[sel];
-  if(S.owned.includes(sel)){garageMessage=c.n+" is already in your garage."}
-  else if(S.cash<c.p){const short=c.p-Math.floor(S.cash);garageMessage="Not enough money. Earn "+money(short)+" more to buy the "+c.n+".";toast("Not enough money")}
-  else{S.cash-=c.p;S.owned=[...new Set([...S.owned,sel])];garageMessage=c.n+" bought and added to your garage!";save()}
-  drawGarage();
-}
-function openSeller(){
-  returnCar=sel;sellerMode=true;garageSection="garage";garageReturn=false;clearDriveInput();
-  state="menu";document.body.classList.add("ui-open");
-  for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton"])$(id).classList.add("hide");
-  $("garage").classList.remove("hide");drawGarage();
-}
-function leaveSeller(collect){
-  if(collect){
-    if(!S.owned.includes(sel))return;
-    snd();if(AC&&AC.state==="suspended")AC.resume();
-    S.lastCar=sel;save();
-    P.parked={x:dealer.x+8,z:dealer.z-13,y:0,ang:-Math.PI/2,garageFloor:0,ramp:null,turn:0};
-    const spot=doorLanding(P.parked);P.x=spot.x;P.z=spot.z;P.y=0;P.footYaw=P.parked.ang;P.ang=P.footYaw;
-  }else setCar(returnCar);
-  sellerMode=false;P.v=0;clearDriveInput();state="play";document.body.classList.remove("ui-open");
-  $("garage").classList.add("hide");showDriveUI();
-  if(collect)toast(CARS[sel].n+" is ready for collection.");
-}
-$("leaveSeller").onclick=()=>leaveSeller(false);
-function drawGarage(){
-  const c=CARS[sel],a=appearance();
-  const section=garageReturn?"garage":garageSection;
-  const briefing=section==="drive";
-  $("garage").classList.toggle("drive-selection",briefing);
-  $("driveBrief").classList.toggle("hide",!briefing);
-  $("tripCar").textContent=c.n;
-  $("tripPlaces").textContent=S.discovered.length+" / "+discoverableCount;
-  $("tripBest").textContent=Math.floor(S.best).toLocaleString("en-IN")+" m";
-  const isVeloce=c.visualModel==="kestrelR";
-  $("veloceCustomization").classList.toggle("hide",!isVeloce);
-  $("aravalliSetup").classList.toggle("hide",sel!==1);
-  document.querySelectorAll(".shared-custom-section").forEach(section=>{
-    const suvOption=section.querySelector("#paintOptions,#paintFinishOptions,#glassTintOptions,#wheelColorOptions,#interiorColorOptions");
-    section.classList.toggle("hide",isVeloce||(sel===1&&!suvOption));
-  });
-  if(sel===1)refreshSuvControls();
-  $("best").textContent=Math.floor(S.best);$("garageCash").textContent=money(S.cash);
-  const own=S.owned.includes(sel);
-  $("sellerCard").hidden=!sellerMode;$("mFree").hidden=sellerMode;
-  $("tabGarage").textContent=sellerMode?"Showroom":"Garage";
-  if(sellerMode){
-    const advice=["The canopy lifts for entry. This lightweight prototype is yours to start with.","The expedition SUV has five opening doors and strong grip off the pavement.","Choose this four-wheel-drive SUV for rough ground and steady handling.","This front-engine GT coupe has strong brakes for fast corners.","The mid-engine supercar combines quick acceleration with a low driving position.","This widebody muscle coupe pairs strong acceleration with a wider stance.","The grand tourer blends high road speed with a four-seat cabin.","This track hypercar has the highest top speed in our collection.","This four-seat performance sedan pairs a roomy cabin with strong acceleration."];
-    $("sellerPitch").textContent=c.n+" — "+advice[sel]+(own?" You can collect it outside.":" The price is "+money(c.p)+".");
-  }
-  const speed=Math.round(c.v*3.6),accel=c.a/3.2,handling=c.h/1.64*10,price=money(c.p);
-  $("carName").textContent=c.n;$("panelCarName").textContent=c.n;$("carStats").textContent=c.type;
-  for(const [id,value,fraction] of [["statSpeed",speed+" km/h",speed/332],["statAccel",accel.toFixed(1)+" / 10",accel/10],["statHandling",handling.toFixed(1)+" / 10",handling/10]]){
-    const stat=$(id);stat.textContent=value;stat.parentElement.style.setProperty("--rating",clamp(fraction*100,0,100)+"%");
-  }
-  const carStep=String(sel+1).padStart(2,"0")+" / "+String(CARS.length).padStart(2,"0");
-  $("catalogName").textContent=c.n;$("catalogType").textContent=c.type;$("catalogStep").textContent=carStep;$("panelStep").textContent=carStep;
-  $("buyCar").textContent=own?"OWNED · READY TO DRIVE":"BUY CAR · "+price;$("buyCar").disabled=own;
-  $("note").textContent=garageMessage||(own?"In your garage · Cash available: "+money(S.cash):"Cash: "+money(S.cash)+" · Price: "+price);
-  for(const [id,name] of [["mFree","drive"],["tabGarage","garage"]]){
-    const tab=$(id),current=section===name;tab.className="tab"+(current?" active":"");tab.setAttribute("aria-pressed",String(current));
-  }
-  $("start").innerHTML=garageReturn?'Return to journey <span aria-hidden="true">→</span>':own?"Start free drive"+' <span aria-hidden="true">→</span>':"Buy this car to drive";
-  if(sellerMode)$("start").textContent=own?"Collect "+c.n:"Buy this car to collect it";
-  $("start").disabled=!own&&!garageReturn;
-  $("start").title=$("start").disabled?"Buy this car before driving it":"";
-  $("paintOptions").innerHTML=PAINTS.map(p=>`<button class="swatch${a.color===p.c?" selected":""}" title="${p.n}" aria-label="${p.n}" aria-pressed="${a.color===p.c}" style="background:#${p.c.toString(16).padStart(6,"0")}" data-color="${p.c}"></button>`).join("");
-  $("paintFinishOptions").innerHTML=PAINT_FINISHES.map(p=>`<button class="option-chip${a.paintFinish===p.id?" selected":""}" data-finish="${p.id}" aria-pressed="${a.paintFinish===p.id}">${p.n}</button>`).join("");
-  $("glassTintOptions").innerHTML=GLASS_TINTS.map(t=>`<button class="option-chip${a.glassTint===t.v?" selected":""}" data-tint="${t.v}" aria-pressed="${a.glassTint===t.v}">${t.n}</button>`).join("");
-  $("decalOptions").innerHTML=DECALS.map(d=>`<button class="option-chip${a.decal===d.id?" selected":""}" data-decal="${d.id}" aria-pressed="${a.decal===d.id}">${d.n}</button>`).join("");
-  $("wheelStyleOptions").innerHTML=Object.entries(C13VehicleSystem.WHEEL_DESIGNS).map(([id,w])=>`<button class="option-chip${a.wheelStyle===id?" selected":""}" data-wheel-style="${id}" aria-pressed="${a.wheelStyle===id}">${w.label}</button>`).join("");
-  $("wheelColorOptions").innerHTML=WHEEL_COLORS.map(w=>{const color=w.c==="body"?a.color:w.c,selected=w.c==="body"?a.wheelColor==="body":a.wheelColor===w.c;return`<button class="swatch${selected?" selected":""}" title="${w.n}" aria-label="${w.n}" aria-pressed="${selected}" style="background:#${color.toString(16).padStart(6,"0")}" data-wheel-color="${w.c===null?"body":w.c}"></button>`}).join("");
-  $("tireOptions").innerHTML=TIRES.map(t=>`<button class="option-chip${a.tire===t.id?" selected":""}" data-tire="${t.id}" aria-pressed="${a.tire===t.id}">${t.n}</button>`).join("");
-  $("interiorColorOptions").innerHTML=INTERIOR_COLORS.map(c=>`<button class="swatch${a.interiorColor===c.c?" selected":""}" title="${c.n}" aria-label="${c.n}" aria-pressed="${a.interiorColor===c.c}" style="background:#${c.c.toString(16).padStart(6,"0")}" data-interior-color="${c.c}"></button>`).join("");
-  $("mirrorOptions").innerHTML=MIRRORS.map(m=>`<button class="option-chip${(a.mirror||"classic")===m.id?" selected":""}" data-mirror="${m.id}" aria-pressed="${(a.mirror||"classic")===m.id}">${m.n}</button>`).join("");
-  $("headlightOptions").innerHTML=HEADLIGHTS.map(h=>`<button class="option-chip${(a.headlight||"standard")===h.id?" selected":""}" data-headlight="${h.id}" aria-pressed="${(a.headlight||"standard")===h.id}">${h.n}</button>`).join("");
-  $("paintOptions").querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>customize("color",Number(b.dataset.color)));
-  $("paintFinishOptions").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>customize("paintFinish",b.dataset.finish));
-  $("glassTintOptions").querySelectorAll("[data-tint]").forEach(b=>b.onclick=()=>customize("glassTint",Number(b.dataset.tint)));
-  $("decalOptions").querySelectorAll("[data-decal]").forEach(b=>b.onclick=()=>customize("decal",b.dataset.decal));
-  $("wheelStyleOptions").querySelectorAll("[data-wheel-style]").forEach(b=>b.onclick=()=>customize("wheelStyle",b.dataset.wheelStyle));
-  $("wheelColorOptions").querySelectorAll("[data-wheel-color]").forEach(b=>b.onclick=()=>customize("wheelColor",b.dataset.wheelColor==="body"?"body":Number(b.dataset.wheelColor)));
-  $("tireOptions").querySelectorAll("[data-tire]").forEach(b=>b.onclick=()=>customize("tire",b.dataset.tire));
-  $("interiorColorOptions").querySelectorAll("[data-interior-color]").forEach(b=>b.onclick=()=>customize("interiorColor",Number(b.dataset.interiorColor)));
-  $("mirrorOptions").querySelectorAll("[data-mirror]").forEach(b=>b.onclick=()=>customize("mirror",b.dataset.mirror));
-  $("headlightOptions").querySelectorAll("[data-headlight]").forEach(b=>b.onclick=()=>customize("headlight",b.dataset.headlight));
-  $("velocePaintOptions").innerHTML=[{n:"Factory vermilion",c:0xfa4622},...PAINTS].map(p=>`<button class="swatch${a.color===p.c?" selected":""}" title="${p.n}" aria-label="${p.n}" aria-pressed="${a.color===p.c}" style="background:#${p.c.toString(16).padStart(6,"0")}" data-color="${p.c}"></button>`).join("");
-  $("veloceFinishOptions").innerHTML=PAINT_FINISHES.map(p=>`<button class="option-chip${a.paintFinish===p.id?" selected":""}" data-finish="${p.id}" aria-pressed="${a.paintFinish===p.id}">${p.n}</button>`).join("");
-  $("veloceDecalOptions").innerHTML=KESTREL_STRIPES.map(d=>`<button class="option-chip${a.decal===d.id?" selected":""}" data-decal="${d.id}" aria-pressed="${a.decal===d.id}">${d.n}</button>`).join("");
-  $("veloceWheelColorOptions").innerHTML=[{n:"Factory champagne",c:0xc5a465},...WHEEL_COLORS].map(w=>{const color=w.c==="body"?a.color:w.c,selected=w.c==="body"?a.wheelColor==="body":a.wheelColor===w.c;return`<button class="swatch${selected?" selected":""}" title="${w.n}" aria-label="${w.n}" aria-pressed="${selected}" style="background:#${color.toString(16).padStart(6,"0")}" data-wheel-color="${w.c===null?"body":w.c}"></button>`}).join("");
-  const customizeVeloce=(key,value)=>{if(sel===0)customize(key,value)};
-  $("velocePaintOptions").querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>customizeVeloce("color",Number(b.dataset.color)));
-  $("veloceFinishOptions").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>customizeVeloce("paintFinish",b.dataset.finish));
-  $("veloceDecalOptions").querySelectorAll("[data-decal]").forEach(b=>b.onclick=()=>customizeVeloce("decal",b.dataset.decal));
-  $("veloceWheelColorOptions").querySelectorAll("[data-wheel-color]").forEach(b=>b.onclick=()=>customizeVeloce("wheelColor",b.dataset.wheelColor==="body"?"body":Number(b.dataset.wheelColor)));
-}
-$("prevCar").onclick=()=>browseCar(-1);$("nextCar").onclick=()=>browseCar(1);$("buyCar").onclick=buySelectedCar;
- function showDriveUI(){$("hud").classList.remove("hide");$("menuButton").classList.remove("hide");$("miniButton").classList.remove("hide");$("padL").classList.remove("hide");$("padR").classList.remove("hide");$("worldHint").classList.remove("hide");$("interactButton").classList.remove("hide");$("exploration").classList.remove("hide");$("bar").classList.add("hide");$("lvl").textContent="Free drive";updateInteractionUI()}
+function showDriveUI(){$("hud").classList.remove("hide");$("menuButton").classList.remove("hide");$("miniButton").classList.remove("hide");$("padL").classList.remove("hide");$("padR").classList.remove("hide");$("worldHint").classList.remove("hide");$("interactButton").classList.remove("hide");$("exploration").classList.remove("hide");$("bar").classList.add("hide");$("lvl").textContent="Free drive";updateInteractionUI()}
 function clearDriveInput(){Object.keys(K).forEach(k=>K[k]=0);document.querySelectorAll(".pad button").forEach(b=>b.classList.remove("on"));$("runButton").classList.remove("on")}
 function processWorldLoad(){
   if(!worldLoad)return;
@@ -1644,20 +1559,13 @@ function togglePause(){
   if(state==="play"){state="paused";document.body.classList.add("ui-open");clearDriveInput();$("pauseOv").classList.remove("hide");$("padL").classList.add("hide");$("padR").classList.add("hide");$("worldHint").classList.add("hide");$("interactButton").classList.add("hide");$("runButton").classList.add("hide")}
   else if(state==="paused"){state="play";document.body.classList.remove("ui-open");$("pauseOv").classList.add("hide");$("padL").classList.remove("hide");$("padR").classList.remove("hide");$("worldHint").classList.remove("hide");$("interactButton").classList.remove("hide");updateInteractionUI();}
 }
-function selectGarageSection(section){
-  if(section!=="garage")garageReturn=false;
-  garageSection=section;
-  if(section!=="garage"&&!S.owned.includes(sel))setCar(S.lastCar);
-  garageMessage="";document.querySelector(".garage-panel").scrollTop=0;drawGarage();
-}
-$("mFree").onclick=()=>selectGarageSection("drive");
-$("tabGarage").onclick=$("tripGarage").onclick=()=>selectGarageSection("garage");
-function beginWorld(arriveAtShowroom=false){
-  if(!S.owned.includes(sel)){garageMessage="Buy the "+CARS[sel].n+" before driving it.";drawGarage();return}
-  clearTrafficContactPairs();
-  if(arriveAtShowroom!==true){snd();if(AC&&AC.state==="suspended")AC.resume()}
-  run=0;distTotal=0;P.x=0;P.z=0;P.y=0;P.garageFloor=0;P.ramp=null;P.ang=WorldManager.initialHeading;P.v=0;P.onFoot=false;P.parked=null;P.footYaw=P.ang;P.walkPhase=0;driveCamOrbit=0;curTurn=0;
-  if(arriveAtShowroom===true){P.x=dealer.x;P.z=dealer.z-14;P.ang=P.footYaw=Math.PI;P.onFoot=true}
+function beginWorld(){
+  clearTrafficContactPairs();boarding=null;clearDriveInput();streetParking.clear();
+  for(const [mesh,pose] of initialParking)parkRide(mesh,pose);
+  for(const t of T){t.taken=false;t.active=false;t.m.visible=false;if(t.m.userData.rider)t.m.userData.rider.visible=true}
+  P.car=personalCar;P.car.rotation.set(0,0,0);P.car.visible=true;
+  Object.assign(P,{x:home.x,z:home.z+1,y:0,ang:0,footYaw:0,footPitch:.24,v:0,onFoot:true,walkPhase:0,garageFloor:0,ramp:null,parked:streetPose(home.x+5,home.z-13,-Math.PI/2)});
+  curTurn=0;driveCamOrbit=0;run=0;distTotal=0;
   roadbook=null;selectedRoute=null;
   if(S.roadbook?.active)loadRoadbook();
   const city=WorldManager.cityAt(P.x,P.z)||WorldManager.cities[0],cityBuildings=cityBuildingPool(city),needsBuildings=buildingCityId!==city.id||cityBuildings.some(b=>b.cityId!==city.id);
@@ -1669,8 +1577,8 @@ function beginWorld(arriveAtShowroom=false){
     {title:"Preparing your car",label:"Player vehicle",items:[P.car],run:()=>{}}
   ];
   worldLoad={stages,stageIndex:0,itemIndex:0,done:0,total:stages.reduce((sum,stage)=>sum+stage.items.length,0)};
-  WorldManager.activeCity=null;garageReturn=false;clearDriveInput();document.body.classList.remove("ui-open");state="loading";
-  $("garage").classList.add("hide");$("over").classList.add("hide");$("pauseOv").classList.add("hide");$("miniButton").classList.add("hide");$("loadingRegion").textContent="PREPARING "+city.name.toUpperCase();
+  WorldManager.activeCity=null;clearDriveInput();document.body.classList.remove("ui-open");state="loading";
+  $("over").classList.add("hide");$("pauseOv").classList.add("hide");$("miniButton").classList.add("hide");$("loadingRegion").textContent="PREPARING "+city.name.toUpperCase();
   $("loadingTitle").textContent="Building your world";$("loadingDetail").textContent="Getting roads, people and traffic ready";
   $("loadingProgress").setAttribute("aria-valuenow","0");$("loadingFill").style.width="0%";$("loadingPercent").textContent="0%";$("loadingOv").setAttribute("aria-busy","true");$("loadingOv").classList.remove("hide");
   cam.position.set(P.x-Math.sin(P.ang)*9,P.y+4,P.z+Math.cos(P.ang)*9);cam.lookAt(P.x,P.y+1.2,P.z);cam.fov=62;cam.updateProjectionMatrix();
@@ -1683,35 +1591,15 @@ function end(){
   $("os").textContent=Math.floor(distTotal)+" m driven · +₹"+Math.floor(earned)+" earned";
   $("over").classList.remove("hide");
 }
-$("start").onclick=()=>{
-  if(sellerMode){leaveSeller(true);return}
-  if(S.owned.includes(sel)){S.lastCar=sel;save()}
-  if(garageReturn){if(!S.owned.includes(sel)){sel=returnCar;setCar(sel)}garageReturn=false;document.body.classList.remove("ui-open");state="play";$("garage").classList.add("hide");$("miniButton").classList.remove("hide");showDriveUI();drawGarage()}
-  else beginWorld();
-};
 $("again").onclick=beginWorld;
-$("toGarage").onclick=()=>{$("over").classList.add("hide");$("garage").classList.remove("hide");garageReturn=false;document.body.classList.add("ui-open");state="menu";drawGarage()};
 $("menuButton").onclick=togglePause;$("resume").onclick=togglePause;
-$("pauseGarage").onclick=()=>{if(state!=="paused")return;if(boarding)animateBoarding(3);bankRun();garageReturn=true;returnCar=sel;state="menu";$("pauseOv").classList.add("hide");$("garage").classList.remove("hide");$("miniButton").classList.add("hide");$("hud").classList.add("hide");$("menuButton").classList.add("hide");$("worldHint").classList.add("hide");$("interactButton").classList.add("hide");$("runButton").classList.add("hide");drawGarage()};
 $("soundToggle").onclick=()=>{S.soundEnabled=!S.soundEnabled;$("soundToggle").textContent=S.soundEnabled?"On":"Off";$("soundToggle").setAttribute("aria-pressed",String(S.soundEnabled));save()};
 $("volume").value=Math.round(S.volume*100);$("volumeValue").textContent=Math.round(S.volume*100)+"%";$("soundToggle").textContent=S.soundEnabled?"On":"Off";$("soundToggle").setAttribute("aria-pressed",String(S.soundEnabled));
 $("volume").oninput=()=>{S.volume=Number($("volume").value)/100;$("volumeValue").textContent=$("volume").value+"%";save()};
-const garageAngles={"front":Math.PI,"front-left":-Math.PI*.75,"left":-Math.PI/2,"rear-left":-Math.PI/4,"rear":0,"rear-right":Math.PI/4,"right":Math.PI/2,"front-right":Math.PI*.75};
-function setGarageView(name){
-  cargoZoom=false;
-  orbitAuto=name==="orbit";
-  if(name==="top")orbitPitch=1.48;
-  else{orbit=garageAngles[name]??orbit;orbitPitch=.22}
-}
-$("showroomView").value=orbitAuto?"orbit":"manual";
-$("showroomView").onchange=e=>setGarageView(e.target.value);
-$("vehicleStage").addEventListener("pointerdown",e=>{if(e.target.closest("label"))return;dragX=e.clientX;dragY=e.clientY;orbitAuto=false;$("showroomView").value="manual";$("vehicleStage").setPointerCapture(e.pointerId);e.preventDefault()});
-$("vehicleStage").addEventListener("pointermove",e=>{if(dragX===null)return;orbit-=(e.clientX-dragX)*.012;orbitPitch=clamp(orbitPitch-(e.clientY-dragY)*.009,.06,1.5);dragX=e.clientX;dragY=e.clientY});
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("vehicleStage").addEventListener(ev,()=>{dragX=null;dragY=null}));
 function loadRoadbook(){
   const land=WorldManager.landAt(P.x,P.z)||WorldManager.lands[0];
   const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.id==="naral"?"Naral Cruise Terminal":l.name+" terminal",city:"Ferries and flights"}));
-  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites,{id:"showroom",name:"Suryanagar Motors",x:dealer.x,z:dealer.z-14,city:"Suryanagar Mainland"}],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
+  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites,{id:"home",name:"Your home",x:home.x,z:home.z-14,city:"Suryanagar Mainland"}],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
   return roadbook;
 }
 function saveRoute(){S.roadbook=roadbook.snapshot();save()}
@@ -1819,9 +1707,9 @@ function advanceCrossing(dt){
   $("closeMap").disabled=$("mapScale").disabled=$("travelTo").disabled=false;
   roadbook.clear();saveRoute();roadbook=null;selectedRoute=null;
   P.x=to.port.x;P.z=to.port.z;P.y=0;P.v=0;P.ang=-Math.PI/2;P.garageFloor=0;P.ramp=null;
-  if(P.onFoot){P.parked={x:P.x-6,z:P.z,y:0,ang:P.ang,turn:0};P.footYaw=P.ang}
+  if(P.onFoot)P.footYaw=P.ang;
   curTurn=0;clearTrafficContactPairs();
-  T.forEach(t=>{t.active=false;t.retry=0;t.m.visible=false});
+  T.forEach(t=>{if(t.taken)return;t.active=false;t.retry=0;t.m.visible=false});
   WorldManager.activeCity=null;loadRoadbook();setMapOpen(false);
   toast(service+" arrived at "+to.name);
 }
@@ -1857,7 +1745,7 @@ function boardFlight(){
   const route=new THREE.CatmullRomCurve3([a.clone(),waypoint(a,0,-45),waypoint(a,6,-94),
     waypoint(a,58,-220),new THREE.Vector3((a.x+b.x)/2,185,(a.z+b.z)/2),
     waypoint(b,42,-200),waypoint(b,4,-91),waypoint(b,0,-47),b.clone()]);
-  flight={from,to,craft,route,time:0,startX:P.x,startZ:P.z,carryCar:!!P.parked};
+  flight={from,to,craft,route,time:0,startX:P.x,startZ:P.z};
   clearDriveInput();silenceEngine();state="flight";
   for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton","navHint"])$(id).classList.add("hide");
   $("flightStatus").classList.remove("hide");
@@ -1882,9 +1770,8 @@ function advanceFlight(dt){
   sc.remove(m);const geometries=new Set(),materials=new Set();m.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}});geometries.forEach(g=>g.dispose());materials.forEach(v=>v.dispose());
   f.from.aircraft.plane.visible=f.to.aircraft.plane.visible=true;
   P.x=f.to.gate.x;P.z=f.to.gate.z;P.y=P.v=0;P.footYaw=P.ang=Math.PI;
-  if(f.carryCar)P.parked={x:f.to.port.x-7,z:f.to.port.z,y:0,ang:0,turn:0,garageFloor:0,ramp:null};
   delete S.planeTicket;if(roadbook){roadbook.clear();saveRoute()}else save();
-  roadbook=null;selectedRoute=null;clearTrafficContactPairs();T.forEach(t=>{t.active=false;t.retry=0;t.m.visible=false});
+  roadbook=null;selectedRoute=null;clearTrafficContactPairs();T.forEach(t=>{if(t.taken)return;t.active=false;t.retry=0;t.m.visible=false});
   state="play";flight=null;$("flightStatus").classList.add("hide");$("navHint").classList.remove("hide");
   showDriveUI();toast("Arrived at "+f.to.name);
 }
@@ -2113,6 +2000,7 @@ function updateTrafficPhysics(dt,playerStart){
   updateTrafficContactStates(dt);
   const movers=[];
   T.forEach(t=>{
+    if(t.taken)return;
     if(t.active&&!t.waitingPairs.size&&Math.hypot(t.x-P.x,t.z-P.z)>590){t.active=false;t.retry=0;t.m.visible=false}
     if(!t.active){t.retry-=dt;if(t.retry<=0)placeT(t);return}
     const from=vehicleBody(t.m,t.x,t.z,t.ang),pair=trafficRecoveryFor(t);
@@ -2172,7 +2060,7 @@ function updateTrafficPhysics(dt,playerStart){
 }
 function step(dt){
   if(boarding){animateBoarding(dt);return}
-  const playerStart=vehicleBody(P.car,P.x,P.z,P.ang),C=CARS[sel],onR=onRoad(P.x,P.z);
+  const playerStart=vehicleBody(P.car,P.x,P.z,P.ang),C=rideSpec(),onR=onRoad(P.x,P.z);
   if(P.onFoot)stepOnFoot(dt);
   else{
     if(K.b){
@@ -2212,7 +2100,7 @@ function step(dt){
   if(!P.onFoot){P.car.rotation.y=-P.ang;P.car.rotation.z=-curTurn*.06;(P.car.userData.wheels||[]).forEach(w=>{if(w.front)w.steering.rotation.y=-curTurn*.3;w.spin.rotation.x+=P.v/w.radius*dt})}
   if(P.onFoot){const d=6.6,horizontal=Math.cos(P.footPitch)*d;cam.position.set(P.x-Math.sin(P.footYaw)*horizontal,P.y+1.15+Math.sin(P.footPitch)*d,P.z+Math.cos(P.footYaw)*horizontal);cam.lookAt(P.x,P.y+1.12,P.z);cam.fov=67}
   else if(S.driveView==="Bumper"){
-    const fx=Math.sin(P.ang),fz=-Math.cos(P.ang),nose=P.car.userData.collisionHalfLength+.45;
+    const fx=Math.sin(P.ang),fz=-Math.cos(P.ang),nose=(P.car.userData.collisionHalfLength||2.22)+.45;
     cam.position.set(P.x+fx*nose,P.y+.95,P.z+fz*nose);cam.lookAt(P.x+fx*40,P.y+.8,P.z+fz*40);cam.fov=72+Math.abs(P.v)*.12;
   }else{
     const wide=S.driveView==="Wide",yaw=P.ang+driveCamOrbit,distance=wide?14:9;
@@ -2222,55 +2110,36 @@ function step(dt){
   cam.updateProjectionMatrix();updateInteractionUI();
   updateEngine(engine.revs);
 }
-function idle(dt){
-  garageDoorAngle+=clamp((garageDoor?1:0)-garageDoorAngle,-dt*1.5,dt*1.5);
-  if(sel===0)P.car.userData.visual.userData.setDoor?.(garageDoorAngle);
-  if(orbitAuto&&dragX===null)orbit+=dt*.12;if(!garageReturn)P.v=0;P.car.rotation.set(0,0,0);
-  (P.car.userData.wheels||[]).forEach(w=>{if(w.front)w.steering.rotation.y=0});
-  cam.fov=55;
-  const cargo=sel===1&&cargoZoom;
-  const showroomRadius=cargo?Math.max(3.85,3.6/cam.aspect):Math.max(6.5,6.8/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect,.01))),horizontal=Math.cos(orbitPitch)*showroomRadius;
-  const stageRect=$("vehicleStage").getBoundingClientRect(),unitsPerPixel=2*showroomRadius*Math.tan(cam.fov*Math.PI/360)/innerHeight,
-    panelRect=document.querySelector(".garage-panel").getBoundingClientRect(),panelOverlaps=panelRect.left<stageRect.right&&panelRect.right>stageRect.left,
-    previewTop=stageRect.top+(innerWidth<=720?36:0),previewBottom=panelOverlaps?Math.min(stageRect.bottom,panelRect.top):stageRect.bottom,
-    previewCenterY=(previewTop+previewBottom)/2,stageShiftX=(innerWidth/2-(stageRect.left+stageRect.width/2))*unitsPerPixel,
-    stageShiftY=innerWidth<=720?(previewCenterY-innerHeight/2)*unitsPerPixel:0,
-    rightX=Math.cos(orbit),rightZ=-Math.sin(orbit),upX=-Math.sin(orbit)*Math.sin(orbitPitch),upY=Math.cos(orbitPitch),upZ=-Math.cos(orbit)*Math.sin(orbitPitch),
-    shiftX=rightX*stageShiftX+upX*stageShiftY,shiftY=upY*stageShiftY,shiftZ=rightZ*stageShiftX+upZ*stageShiftY;
-  cam.position.set(P.x+Math.sin(orbit)*horizontal+shiftX,P.y+(cargo?1.13:.8)+Math.sin(orbitPitch)*showroomRadius+shiftY,P.z+Math.cos(orbit)*horizontal+shiftZ);cam.lookAt(P.x+shiftX,P.y+(cargo?1.13:.8)+shiftY,P.z+shiftZ);
-  cam.updateProjectionMatrix();
-}
 function world(dt){
-  const inGarage=state==="menu";
-  const visual=P.car.userData.visual.userData;
-  if(visual.animatePanels){
-    if(!boarding)visual.animatePanels(dt,inGarage);
-    if(!inGarage&&suvPanels.size){suvPanels.clear();cargoZoom=false}
-  }
-  sc.background.setHex(inGarage?0x111824:SKY);sc.fog.color.setHex(inGarage?0x111824:SKY);sc.fog.near=inGarage?28:100;sc.fog.far=inGarage?52:560;
-  const freeWorld=!inGarage,activeCity=freeWorld?WorldManager.cityAt(P.x,P.z):null;
-  updateDaylight(freeWorld,state==="play"?dt:0,cam,activeCity?.biome);
-  ground.visible=freeWorld;WorldManager.setVisible(freeWorld,cam.position.x,cam.position.z,sc.fog.far+32);showroomStage.visible=inGarage;showroomLights.visible=inGarage;
-  if(!inGarage&&!boarding)P.car.userData.visual.userData.setDoor?.(0);
-  if(!inGarage&&P.onFoot&&P.parked){P.car.position.set(P.parked.x,P.parked.y,P.parked.z);P.car.rotation.y=-P.parked.ang;P.car.rotation.z=-(P.parked.turn||0)*.06}
+  const visual=rideVisual();if(!boarding){visual.setDoor?.(0);visual.animatePanels?.(dt,false)}
+  const freeWorld=true,activeCity=WorldManager.cityAt(P.x,P.z);
+  sc.background.setHex(SKY);sc.fog.color.setHex(SKY);sc.fog.near=100;sc.fog.far=560;
+  updateDaylight(true,state==="play"?dt:0,cam,activeCity?.biome);
+  WorldManager.setVisible(true,cam.position.x,cam.position.z,sc.fog.far+32);
+  if(P.onFoot&&P.parked){P.car.position.set(P.parked.x,P.parked.y,P.parked.z);P.car.rotation.y=-P.parked.ang;P.car.rotation.z=-(P.parked.turn||0)*.06}
   else P.car.position.set(P.x,P.y,P.z);
-  P.car.visible=inGarage||!P.onFoot||!!P.parked;showroomShadow.visible=P.car.visible;
-  dealer.group.visible=freeWorld&&Math.hypot(P.x-dealer.x,P.z-dealer.z)<620;dealer.roof.visible=!dealer.inside(P.x,P.z);
-  playerAvatar.group.visible=!inGarage&&(P.onFoot||!!boarding)&&(state==="play"||state==="paused");
+  P.car.visible=!P.onFoot||!!P.parked;showroomShadow.visible=P.car.visible;
+  home.group.visible=freeWorld&&Math.hypot(P.x-home.x,P.z-home.z)<620;home.roof.visible=!home.inside(P.x,P.z);
+  playerAvatar.group.visible=(P.onFoot||!!boarding||isTwoWheeler())&&(state==="play"||state==="paused");
   if(flight)playerAvatar.group.visible=flight.time<=1.4;
   if(playerAvatar.group.visible&&!boarding&&!flight){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
-  showroomStage.position.set(P.x,P.y,P.z);showroomLights.position.set(P.x,P.y,P.z);
+
+  if(!P.onFoot&&!boarding&&isTwoWheeler()){
+    playerAvatar.group.position.set(P.x,P.y+.22,P.z);
+    playerAvatar.legs.forEach((leg,i)=>leg.rotation.x=.52+(P.car.userData.trafficKind==="bicycle"?.32*Math.sin(P.car.userData.wheels[0].spin.rotation.x+(i?Math.PI:0)):0));
+    playerAvatar.arms.forEach(arm=>arm.rotation.x=.93);
+  }
   const shadowPose=freeWorld&&P.onFoot&&P.parked?P.parked:P;
-  showroomShadow.position.set(shadowPose.x,shadowPose.y+(inGarage?.006:.18),shadowPose.z);
-  showroomShadow.rotation.set(-Math.PI/2,0,inGarage?0:-shadowPose.ang);
-   T.forEach(t=>{t.m.visible=(state==="play"||state==="paused")&&t.active;t.m.position.set(t.x,0,t.z);t.m.rotation.y=-t.ang});
+  showroomShadow.position.set(shadowPose.x,shadowPose.y+.18,shadowPose.z);
+  showroomShadow.rotation.set(-Math.PI/2,0,-shadowPose.ang);
+   T.forEach(t=>{if(t.taken)return;t.m.visible=(state==="play"||state==="paused")&&t.active;t.m.position.set(t.x,0,t.z);t.m.rotation.y=-t.ang});
    pedestrians.forEach(p=>{p.group.visible=(state==="play"||state==="paused")&&p.active});
   PLACES.forEach(p=>{
     const visible=freeWorld&&p.bounds.distanceToPoint(cam.position)<sc.fog.far+32;
     if(p.pad)p.pad.visible=visible;
     if(p.mesh)p.mesh.visible=visible;
   });
-  allBlds.forEach(b=>{if(b.group){b.group.position.set(b.cx,0,b.cz);b.group.visible=!inGarage&&!!activeCity&&b.cityId===activeCity.id&&Math.hypot(b.cx-P.x,b.cz-P.z)<430}});
+  allBlds.forEach(b=>{if(b.group){b.group.position.set(b.cx,0,b.cz);b.group.visible=!!activeCity&&b.cityId===activeCity.id&&Math.hypot(b.cx-P.x,b.cz-P.z)<430}});
 }
 function frame(t){
   requestAnimationFrame(frame);
@@ -2296,7 +2165,7 @@ function frame(t){
         $("navBearing").style.transform="rotate("+angle+"rad)";
       }
     }else{$("navHint").hidden=true;document.body.classList.remove("road-guided")}
-  }else if(state==="menu")idle(dt);
+  }
   world(dt);R.render(sc,cam);
   mapDrawTimer-=dt;
   if(mapDrawTimer<=0){
@@ -2305,8 +2174,6 @@ function frame(t){
     if(state==="play"&&!$("mapOv").classList.contains("hide"))drawMap($("bigmap"),17000,true);
   }
 }
-setCar(Number.isInteger(reviewCar)&&reviewCar>=0&&reviewCar<CARS.length?reviewCar:reviewView?2:S.lastCar);drawGarage();
-if(!reviewView&&reviewCar===null)beginWorld(true);
-else $("garage").classList.remove("hide");
+initializeStreetVehicles();beginWorld();
 requestAnimationFrame(frame);
 })();
