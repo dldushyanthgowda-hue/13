@@ -45,15 +45,9 @@
   };
   const CITY_CONFIGS = [
     { id:"metro", name:"Suryanagar", biome:"temperate", x:0, z:0, size:1792, blockSize:56, roadWidth:20, buildingStyle:"skyline", density:1.15, terrainStyle:"urban", colorTheme:[0xc98b57,0xb8674f,0x788b85,0xd2b36d], fixture:"double", parkStyle:"civic", layout:SURYA_LAYOUT, landmarks:[{type:"gateway",name:"Gateway of Suryanagar",x:252,z:252},{type:"plaza",name:"Chowpatty Promenade",x:-252,z:252}] },
-    { id:"coast", name:"Konkan Coast", biome:"coastal", x:952, z:1680, size:1344, blockSize:56, roadWidth:22, buildingStyle:"waterfront", density:.82, terrainStyle:"coastal", colorTheme:[0xd0a271,0xb97056,0x71949a,0xe2c594], fixture:"marine", parkStyle:"promenade", feature:"bridge", landmarks:[{type:"bay",name:"Crescent Bay",x:-395,z:55}] },
-    { id:"mountain", name:"Sahyadri Ghats", biome:"alpine", x:-420, z:3276, size:1176, blockSize:84, roadWidth:18, buildingStyle:"mountain", density:.64, terrainStyle:"mountain", colorTheme:[0x827661,0x6e8271,0xb68f60], fixture:"timber", parkStyle:"lookout", feature:"tunnel", landmarks:[{type:"temple",name:"Ghat Devi Temple",x:294,z:210},{type:"lodge",name:"Tea Garden Rest House",x:-294,z:210}] },
-    { id:"industry", name:"Deccan Auto Belt", biome:"industrial", x:896, z:4816, size:1344, blockSize:112, roadWidth:24, buildingStyle:"industrial", density:.72, terrainStyle:"dry", colorTheme:[0xb88661,0x7d8175,0xd0a55f], fixture:"utility", parkStyle:"yard", landmarks:[{type:"refinery",name:"Pune Auto Works",x:280,z:280},{type:"cranes",name:"Deccan Freight Yard",x:-280,z:280}] },
-    { id:"desert", name:"Rann of Kutch", biome:"desert", x:-448, z:6384, size:1344, blockSize:112, roadWidth:22, buildingStyle:"desert", density:.48, terrainStyle:"desert", colorTheme:[0xd0a66c,0xc58155,0x8f7660], fixture:"solar", parkStyle:"oasis", landmarks:[{type:"stepwell",name:"Adalaj Stepwell",x:280,z:280},{type:"solar",name:"Kutch Solar Fields",x:-280,z:280}] },
-    { id:"green", name:"Kerala Backwaters", biome:"green", x:924, z:8148, size:1344, blockSize:84, roadWidth:18, buildingStyle:"garden", density:.58, terrainStyle:"forest", colorTheme:[0x597758,0x84906b,0xc28b5d], fixture:"heritage", parkStyle:"lake", landmarks:[{type:"lake",name:"Vembanad Lake",x:-294,z:210},{type:"arboretum",name:"Coconut Grove Garden",x:294,z:210}] },
-    { id:"luxury", name:"Bengaluru Garden City", biome:"temperate", x:-392, z:9800, size:1232, blockSize:56, roadWidth:24, buildingStyle:"luxury", density:.94, terrainStyle:"urban", colorTheme:[0x668a88,0x93a091,0xc49262], fixture:"modern", parkStyle:"formal", landmarks:[{type:"glassTower",name:"Deccan Tech Park",x:252,z:252},{type:"fountain",name:"Cubbon Garden Court",x:-252,z:252}] },
-    { id:"old", name:"Jaipur Walled City", biome:"temperate", x:952, z:11536, size:1232, blockSize:56, roadWidth:16, buildingStyle:"oldtown", density:1.08, terrainStyle:"rolling", colorTheme:[0xd18b73,0xc57462,0xe0b68a], fixture:"heritage", parkStyle:"square", landmarks:[{type:"clock",name:"Hawa Mahal Clock Tower",x:252,z:252},{type:"arch",name:"Pink City Gate",x:-252,z:252}] },
-    { id:"racing", name:"Chennai Motor Park", biome:"temperate", x:-420, z:13356, size:1344, blockSize:84, roadWidth:20, buildingStyle:"motorsport", density:.72, terrainStyle:"urban", colorTheme:[0x657a81,0xc66b46,0xd2b878], fixture:"race", parkStyle:"circuit", landmarks:[{type:"circuit",name:"Marina Grand Circuit",x:294,z:294},{type:"paddock",name:"Tamil Racing Village",x:-294,z:294}] },
-    { id:"logistics", name:"Kandla Cargo Port", biome:"coastal", x:896, z:15008, size:1344, blockSize:112, roadWidth:26, buildingStyle:"logistics", density:.68, terrainStyle:"coastal", colorTheme:[0x647f81,0xc77b55,0x9b8a68], fixture:"utility", parkStyle:"yard", landmarks:[{type:"cargoAirport",name:"Kandla Air Cargo",x:280,z:280},{type:"containerPort",name:"Gulf of Kutch Port",x:-280,z:280}] }
+    { id:"coast", name:"Konkan Coast", biome:"coastal", x:3500, z:1950, size:1344, blockSize:56, roadWidth:22, buildingStyle:"waterfront", density:.82, terrainStyle:"coastal", colorTheme:[0xd0a271,0xb97056,0x71949a,0xe2c594], fixture:"marine", parkStyle:"promenade", feature:"bridge", landmarks:[{type:"bay",name:"Crescent Bay",x:-395,z:55}] },
+    { id:"naral", name:"Naral Isle", biome:"green", x:1900,z:80,size:280,blockSize:56,roadWidth:16,buildingStyle:"garden",terrainStyle:"plain",colorTheme:[0xd8ac78,0x94a67b],fixture:"marine",parkStyle:null,landmarks:[] },
+    { id:"beacon", name:"Beacon Cay", biome:"temperate", x:3110,z:-1730,size:280,blockSize:56,roadWidth:16,buildingStyle:"garden",terrainStyle:"plain",colorTheme:[0xd0b380,0x74959a],fixture:"marine",parkStyle:null,landmarks:[] }
   ];
   const CITY_CHARACTER={metro:{roadStyle:"left-side urban arterial",airport:"international",landmarkStyle:"Mumbai civic",country:"India"},coast:{roadStyle:"coastal promenade",landmarkStyle:"Konkan coast",country:"India"},mountain:{roadStyle:"ghat road",landmarkStyle:"Sahyadri",country:"India"},industry:{roadStyle:"Deccan freight grid",landmarkStyle:"industrial",country:"India"},desert:{roadStyle:"Rann highway",landmarkStyle:"Kutch desert",country:"India"},green:{roadStyle:"backwater garden road",landmarkStyle:"Kerala",country:"India"},luxury:{roadStyle:"boulevard grid",landmarkStyle:"Bengaluru modern",country:"India"},old:{roadStyle:"pink city lanes",landmarkStyle:"Rajasthani heritage",country:"India"},racing:{roadStyle:"coastal race district",racingStyle:"grand circuit",landmarkStyle:"Tamil motorsport",country:"India"},logistics:{roadStyle:"port access road",airport:"cargo",landmarkStyle:"Kutch logistics",country:"India"}};
   CITY_CONFIGS.forEach(c=>Object.assign(c,CITY_CHARACTER[c.id]));
@@ -140,6 +134,28 @@
       }
       signBoard(c,c.x-32,c.z+20,-Math.PI/2,"Crescent Bay");
     }
+    // The shoreline is shared by terrain, movement, and both map views.
+    const dimensions={metro:[1440,1420],naral:[300,250],coast:[1000,970],beacon:[270,320]};
+    const coastShape=[[-1,-.38],[-.86,-.74],[-.58,-.94],[-.18,-.91],[.12,-1],[.55,-.90],[.84,-.72],[.93,-.42],[1,-.16],[1,.18],[.88,.39],[.95,.57],[.63,.79],[.32,.86],[.12,1],[-.24,.91],[-.52,.96],[-.72,.76],[-.9,.60],[-1,.33],[-.94,.04]];
+    const lands=cities.map(c=>{
+      const [rx,rz]=dimensions[c.id];
+      const outline=coastShape.map(([x,z])=>[c.x+x*rx,c.z+z*rz*(c.id==="beacon"||c.id==="coast"?-1:1)]);
+      return {id:c.id,name:c.id==="metro"?"Suryanagar Mainland":c.name,x:c.x,z:c.z,rx,rz,outline,
+        port:{x:c.x+rx-24,z:c.z},dock:c.id!=="naral"};
+    });
+    const landAt=(x,z)=>lands.find(l=>Math.abs(x-l.x)<=l.rx&&Math.abs(z-l.z)<=l.rz&&pointInPolygon(x,z,l.outline));
+    const bridgeStart={x:755,z:80,name:"Outer Ring Road"};
+    const bridgeEnd=cities.find(c=>c.id==="naral");
+    const bridgeDeck=(x,z)=>x>=bridgeStart.x&&x<=bridgeEnd.x&&Math.abs(z-80)<=14;
+    const portRoads=[];
+    for(const land of lands.filter(l=>l.dock)){
+      const start=land.id==="metro"?bridgeStart:land;
+      const road={id:"port-"+land.id,name:land.name+" terminal road",width:15,sidewalk:1.5,class:"local",traffic:false,
+        points:[[start.x-land.x,start.z-land.z],[land.port.x-land.x,0]]};
+      const c=cities.find(c=>c.id===land.id);
+      if(c.layout)c.layout={...c.layout,roads:[...c.layout.roads,road]};
+      else portRoads.push({id:road.id,name:road.name,a:start,b:land.port});
+    }
     cities.forEach(setupSuryanagar);
     function roadSegmentsNear(c,x,z,reach=0){
       if(!c?.layout?.roadBins)return[];
@@ -220,6 +236,9 @@
       return best;
     }
     function onRoad(x,z) {
+      if(waterAtPoint(x,z))return false;
+      if(distanceToSegment(x,z,bridgeStart,lands[0].port).distance<7.5)return true;
+      if(lands.some(l=>l.dock&&x>=l.x&&x<=l.port.x&&Math.abs(z-l.z)<7.5&&l.id!=="metro"))return true;
       const c=cityAt(x,z);
       if(c?.layout){const near=roadSegmentsNear(c,x,z);if(near.some(s=>distanceToSegment(x,z,s.a,s.b).distance<=s.width/2))return true;const p=nearestSegment(x,z);return !!p&&p.distance<15;}
       if(c){const dx=((x-c.x+c.blockSize/2)%c.blockSize+c.blockSize)%c.blockSize-c.blockSize/2,dz=((z-c.z+c.blockSize/2)%c.blockSize+c.blockSize)%c.blockSize-c.blockSize/2;if(Math.abs(dx)<c.roadWidth/2||Math.abs(dz)<c.roadWidth/2)return true;}
@@ -352,7 +371,7 @@
     }
     function createBridge(r) {
       const g=new THREE.Group();g.position.set((r.a.x+r.b.x)/2,-.28,(r.a.z+r.b.z)/2);g.rotation.y=r.angle;region.add(g);
-      const water=mesh(new THREE.PlaneGeometry(150,400),mat("coastal channel",0x367f9a,{roughness:.32,metalness:.08}));water.rotation.x=-Math.PI/2;water.position.set(g.position.x,-.29,g.position.z);water.rotation.z=0;waterSurfaces.push(water);
+
       const railMat=mat("bridge rail",0xb4bbb8),pierMat=mat("bridge pier",0x777e7b);
       for(const x of [-16,16]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.7,1.2,350),railMat);rail.position.set(x,.82,0);g.add(rail);localSolid(g.position.x,g.position.z,r.angle,x,0,.9,350)}
       for(let z=-160;z<=160;z+=64)for(const x of [-12,12]){const p=new THREE.Mesh(new THREE.BoxGeometry(2.5,5,3.5),pierMat);p.position.set(x,-2.5,z);g.add(p)}
@@ -413,6 +432,7 @@
       for(let i=0;i<6;i++){const foam=new THREE.Mesh(new THREE.BoxGeometry(2,.025,halfD*1.7),mat("shore foam",0xc6e5df));foam.position.set(waterX+halfW-1-i*2,.017,c.z);region.add(foam)}
     }
     function waterAtPoint(x,z){
+      if(!bridgeDeck(x,z)&&!landAt(x,z))return true;
       const dx=(x-coast.x-bayOrigin)/bayScale,dz=(z-coast.z)/bayScale;
       const along=dx*Math.sin(.19)-dz*Math.cos(.19),across=dx*Math.cos(.19)+dz*Math.sin(.19);
       if(along>=52.45&&along<=78.5&&Math.abs(across)<=1.85)return false;
@@ -476,12 +496,43 @@
     }
 
     cities.forEach(c=>{selectRegion(c.name);createCityGround(c);if(c.layout){createSuryanagarLake(c);createSuryanagarRoads(c)}});
-    for(let i=0;i<cities.length-1;i++){selectRegion("Highway "+(i+1));const r=highwayStrip(cities[i],cities[i+1],i);routeFurniture(r,i);if(r.feature==="bridge")createBridge(r);if(r.feature==="tunnel")createTunnel(r);if(i===2||i===6||i===8)accident(cities[i],cities[i+1],i===6?"rescue":"stalled");}
+    for(const land of lands){
+      selectRegion(land.name+" shore");
+      const coastline=new THREE.Shape();
+      land.outline.forEach(([x,z],i)=>i?coastline.lineTo(x,-z):coastline.moveTo(x,-z));
+      const terrain=mesh(new THREE.ShapeGeometry(coastline),mat("island grass",0x84946d));
+      terrain.rotation.x=-Math.PI/2;terrain.position.y=-.10;
+      const beach=mesh(terrain.geometry,mat("tidal sand",0xdcc399));
+      beach.rotation.x=-Math.PI/2;beach.scale.set(1.01,1.01,1);
+      beach.position.set(-land.x*.01,-.16,-land.z*.01);
+      if(!land.dock)continue;
+      const {x,z}=land.port;
+      if(!cities.find(c=>c.id===land.id).layout){
+        mesh(new THREE.BoxGeometry(x-land.x,.1,15),mat("port pavement",0x42464a),(land.x+x)/2,.015,z);
+      }
+      mesh(new THREE.BoxGeometry(58,.22,48),mat("terminal apron",0x888279),x,.01,z);
+      mesh(new THREE.BoxGeometry(44,.6,8),mat("pier timber",0x956f50),x+24,.15,z+16);
+      mesh(new THREE.BoxGeometry(22,2,8),mat("ferry hull",0x244c61),x+40,.8,z+24);
+      mesh(new THREE.BoxGeometry(14,3,6),mat("ferry cabin",0xf1d9ae),x+40,3,z+24);
+      mesh(new THREE.CylinderGeometry(8,8,.14,32),mat("helipad",0x455358),x,.21,z-14);
+      for(const offset of [-2,2])mesh(new THREE.BoxGeometry(1,.05,7),mat("landing paint",0xfdf3c6),x+offset,.31,z-14);
+      mesh(new THREE.BoxGeometry(4,.06,1),mat("landing paint",0xfdf3c6),x,.31,z-14);
+      const heli=mat("airlift blue",0x307086),rotor=mat("rotor graphite",0x29313a);
+      mesh(new THREE.SphereGeometry(2.1,12,8),heli,x,.21+1.9,z-14).scale.set(1.65,.82,.84);
+      mesh(new THREE.BoxGeometry(5,.45,.55),heli,x+4,2.4,z-14);
+      mesh(new THREE.BoxGeometry(.36,1.55,.32),heli,x+6.4,2.95,z-14);
+      mesh(new THREE.BoxGeometry(12,.12,.25),rotor,x,4.1,z-14);
+      mesh(new THREE.BoxGeometry(.25,.12,12),rotor,x,4.1,z-14);
+      signBoard(null,x-9,z+10,Math.PI/2,"Ferry / island flights");
+    }
+    selectRegion("Highway 1");
+    highwayStrip(bridgeStart,bridgeEnd,0);
+    createBridge({a:{x:1440,z:80},b:{x:1600,z:80},angle:Math.PI/2});
     for(const c of cities){
       selectRegion(c.name);
       if(c.id==="coast"){buildCrescentBay(c);continue}
       if(c.terrainStyle==="mountain")createHills(c,8,1.15);else if(c.terrainStyle==="desert")createHills(c,8,.8);else if(c.terrainStyle==="coastal")createHills(c,3,.63);else if(c.terrainStyle==="forest")createHills(c,8,.82);else if(c.terrainStyle==="rolling")createHills(c,4,.66);
-      createCoastline(c);
+
       const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.forEach(l=>landmark(c,l));
     }
     function createStreetlights(c) {
@@ -559,7 +610,7 @@
     }
     cities.filter(c=>c.layout).forEach(c=>c.layout.buildingPlots=buildSuryanagarPlots(c));
     return {
-      root, cities, highways, solids, cityAt, onRoad, trafficLaneNear,
+      root, cities, highways, lands, landAt, portRoads, solids, cityAt, onRoad, trafficLaneNear,
       districtAt(x,z){return districtAt(cityAt(x,z),x,z)},
       roadFacingAngle(x,z){return roadFacingAngle(cityAt(x,z),x,z)},
       buildingPlots(x,z){return cityAt(x,z)?.layout?.buildingPlots||[]},
@@ -577,7 +628,7 @@
           return Math.abs(localX)<16.5+extentX&&Math.abs(localZ)<r.len/2+extentZ;
         });
       },
-      initialHeading:Math.atan2(cities[1].x-cities[0].x,-(cities[1].z-cities[0].z)),
+      initialHeading:Math.PI/2,
       nearestSegment,
       solidAt(x,z,pad=0){const span=pad*Math.SQRT2;return nearbySolids(x-span,z-span,x+span,z+span).some(s=>{const dx=x-s.x,dz=z-s.z;if(s.radius)return dx*dx+dz*dz<(s.radius+pad)*(s.radius+pad);const a=s.angle||0,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(lx)<s.w/2+pad&&Math.abs(lz)<s.d/2+pad})},
       vehicleSolidSweep(from,to){
@@ -606,6 +657,12 @@
       },
       drawMap(ctx,w,h,scale,viewX,viewZ,playerX,playerZ,overview=false){
         const sx=x=>w/2+(x-viewX)*scale,sy=z=>h/2+(z-viewZ)*scale;
+        ctx.fillStyle="#417d91";ctx.fillRect(0,0,w,h);
+        for(const land of lands){
+          ctx.beginPath();land.outline.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));
+          ctx.closePath();ctx.fillStyle="#9ca882";ctx.fill();ctx.strokeStyle="#dfc797";ctx.lineWidth=Math.max(1,8*scale);ctx.stroke();
+          if(land.dock){ctx.fillStyle="#ffce73";ctx.fillRect(sx(land.port.x)-3,sy(land.port.z)-3,6,6)}
+        }
         const drawSurya=(c,showDistricts)=>{
           if(showDistricts)for(const d of c.layout.districts){ctx.beginPath();d.outline.forEach(([x,z],i)=>i?ctx.lineTo(sx(c.x+x),sy(c.z+z)):ctx.moveTo(sx(c.x+x),sy(c.z+z)));ctx.closePath();ctx.fillStyle=d.fill;ctx.globalAlpha=d.id==="outskirts" ? .16 : .32;ctx.fill();ctx.globalAlpha=1}
           const lake=c.layout.lake;ctx.beginPath();lake.forEach(([x,z],i)=>i?ctx.lineTo(sx(c.x+x),sy(c.z+z)):ctx.moveTo(sx(c.x+x),sy(c.z+z)));ctx.closePath();ctx.fillStyle="#3f8294";ctx.fill();ctx.strokeStyle="#c6b99a";ctx.lineWidth=Math.max(.7,5*scale);ctx.stroke();
@@ -618,7 +675,7 @@
         if(overview){
           for(const c of cities){const left=sx(c.x-c.size/2),right=sx(c.x+c.size/2),top=sy(c.z-c.size/2),bottom=sy(c.z+c.size/2);ctx.fillStyle=c.biome==="coastal"?"rgba(93,153,170,.3)":c.biome==="desert"?"rgba(177,145,92,.24)":c.biome==="green"?"rgba(92,153,88,.28)":"rgba(99,116,105,.24)";ctx.fillRect(left,top,right-left,bottom-top);ctx.strokeStyle="rgba(233,227,205,.72)";ctx.lineWidth=1.5;ctx.strokeRect(left,top,right-left,bottom-top);ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
             if(c.layout)drawSurya(c,true);else{ctx.strokeStyle="rgba(60,65,64,.8)";ctx.lineWidth=Math.max(.55,c.roadWidth*scale);const bx=Math.ceil((c.x-c.size/2)/c.blockSize)*c.blockSize,bz=Math.ceil((c.z-c.size/2)/c.blockSize)*c.blockSize;for(let x=bx;x<c.x+c.size/2;x+=c.blockSize){ctx.beginPath();ctx.moveTo(sx(x),top);ctx.lineTo(sx(x),bottom);ctx.stroke()}for(let z=bz;z<c.z+c.size/2;z+=c.blockSize){ctx.beginPath();ctx.moveTo(left,sy(z));ctx.lineTo(right,sy(z));ctx.stroke()}}
-            ctx.restore();ctx.fillStyle="#fff4d4";ctx.font="bold 10px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#1c2426";ctx.strokeText(c.name,sx(c.x)+9,sy(c.z));ctx.fillText(c.name,sx(c.x)+9,sy(c.z))}
+            ctx.restore();if(scale<.1)continue;ctx.fillStyle="#fff4d4";ctx.font="bold 10px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#1c2426";ctx.strokeText(c.name,sx(c.x)+9,sy(c.z));ctx.fillText(c.name,sx(c.x)+9,sy(c.z))}
         }else if(active){ctx.save();const leftBound=sx(active.x-active.size/2),topBound=sy(active.z-active.size/2);ctx.beginPath();ctx.rect(leftBound,topBound,active.size*scale,active.size*scale);ctx.clip();
           if(active.layout)drawSurya(active,false);else{ctx.strokeStyle="#9c9a8b";ctx.lineWidth=Math.max(2,(active.roadWidth+10)*scale);const left=Math.ceil((playerX-w/(2*scale)-active.x)/active.blockSize)*active.blockSize+active.x,right=playerX+w/(2*scale);for(let x=left;x<=right;x+=active.blockSize){ctx.beginPath();ctx.moveTo(sx(x),0);ctx.lineTo(sx(x),h);ctx.stroke()}const top=Math.ceil((playerZ-h/(2*scale)-active.z)/active.blockSize)*active.blockSize+active.z,bottom=playerZ+h/(2*scale);for(let z=top;z<=bottom;z+=active.blockSize){ctx.beginPath();ctx.moveTo(0,sy(z));ctx.lineTo(w,sy(z));ctx.stroke()}ctx.strokeStyle="#41474a";ctx.lineWidth=Math.max(1,active.roadWidth*scale);for(let x=left;x<=right;x+=active.blockSize){ctx.beginPath();ctx.moveTo(sx(x),0);ctx.lineTo(sx(x),h);ctx.stroke()}for(let z=top;z<=bottom;z+=active.blockSize){ctx.beginPath();ctx.moveTo(0,sy(z));ctx.lineTo(w,sy(z));ctx.stroke()}}
           ctx.restore()}

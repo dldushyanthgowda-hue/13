@@ -1,6 +1,6 @@
 # Cars 13: Bharat Open Roads
 
-A third-person open-world driving and walking game built with Three.js. Explore a connected Indian-inspired route from Suryanagar through the Konkan coast, Sahyadri Ghats, Deccan, Kutch, Kerala, Bengaluru, Jaipur and Chennai. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your garage cash. The economy uses Indian rupees and lakh/crore number grouping.
+A third-person open-world driving and walking game built with Three.js. Explore Suryanagar Mainland and three islands. Naral Isle has a road bridge. Reach Konkan Coast and Beacon Cay by ferry or airlift from a coastal terminal in the Roadbook. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your garage cash. The economy uses Indian rupees and lakh/crore number grouping.
 
 ## Controls
 - In a car: W / S accelerate and brake, A / D steer, E exits when stopped.

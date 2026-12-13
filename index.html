@@ -35,6 +35,11 @@
     <div class="nav-chart"><canvas id="bigmap" width="600" height="600" aria-label="Map of Bharat Open Roads"></canvas>
       <button type="button" id="mapScale">Regional map</button></div>
     <div class="nav-options">
+      <details id="islandTravel"><summary>Island transport</summary>
+        <p id="travelStatus"></p><label for="travelTo">Destination terminal</label><select id="travelTo"></select>
+        <button type="button" id="portRoute">Route to terminal</button>
+        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeFlight">Take airlift</button>
+      </details>
       <div class="nav-tabs" aria-label="Route type"><button type="button" id="tourTab" aria-pressed="true">Checkpoint drives</button><button type="button" id="placeTab" aria-pressed="false">Destinations</button></div>
       <label for="navChoice" id="navLabel">Choose a drive</label><select id="navChoice"></select>
       <h3 id="navName"></h3><p id="navDescription"></p>
@@ -68,7 +73,7 @@
     <section class="garage-panel">
       <section id="driveBrief" class="hide" aria-label="Free drive">
         <span class="eyebrow">Bharat Open Roads</span><h2>Free drive</h2>
-        <p>Start in Suryanagar. Open the map to choose a destination or take a checkpoint drive.</p>
+        <p>Start on Suryanagar Mainland. Drive east to Naral Isle, or visit the ferry and air terminal for Konkan Coast and Beacon Cay.</p>
         <dl class="trip-facts"><div><dt>Departure</dt><dd>Suryanagar</dd></div><div><dt>Vehicle</dt><dd id="tripCar"></dd></div><div><dt>Places discovered</dt><dd id="tripPlaces"></dd></div><div><dt>Longest drive</dt><dd id="tripBest"></dd></div></dl>
         <button id="tripGarage" class="btn" type="button">Change vehicle</button>
       </section>

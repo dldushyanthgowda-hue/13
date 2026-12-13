@@ -664,22 +664,9 @@ function mk(col,opts={}){
   return g;
 }
 
-/* ============================================================
-   GRID CITY â€” wide roads on a repeating grid, so every road
-   meets another at a crossing. The whole road+sidewalk pattern
-   is one tiling texture on a single giant ground plane (cheap
-   to render); buildings are real 3D boxes recycled around the
-   player as they drive.
-   ============================================================ */
-const CELL=56,ROAD_W=18,SIDEWALK_W=24;
-const cv=document.createElement("canvas");cv.width=cv.height=128;const c2=cv.getContext("2d");
-  c2.fillStyle="#66714e";c2.fillRect(0,0,128,128);
-  for(let i=0;i<1600;i++){c2.fillStyle=i%2?"rgba(211,177,115,.12)":"rgba(30,50,31,.13)";c2.fillRect(rnd()*128,rnd()*128,1+rnd()*3,1+rnd()*2)}
-const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-tex.anisotropy=R.capabilities.getMaxAnisotropy();
-const GS=CELL*800;tex.repeat.set(700,700);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(GS,GS),new THREE.MeshLambertMaterial({map:tex}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.02;sc.add(ground);
+const CELL=56,GS=44800;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(GS,GS),new THREE.MeshLambertMaterial({color:0x467f91}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.4;sc.add(ground);
 
 function onRoad(x,z){
   return WorldManager.onRoad(x,z);
@@ -1610,6 +1597,7 @@ function beginWorld(){
   clearTrafficContactPairs();
   snd();if(AC&&AC.state==="suspended")AC.resume();
   run=0;distTotal=0;P.x=0;P.z=0;P.y=0;P.garageFloor=0;P.ramp=null;P.ang=WorldManager.initialHeading;P.v=0;P.onFoot=false;P.parked=null;P.footYaw=P.ang;P.walkPhase=0;driveCamOrbit=0;curTurn=0;
+  roadbook=null;selectedRoute=null;
   if(S.roadbook?.active)loadRoadbook();
   const city=WorldManager.cityAt(P.x,P.z)||WorldManager.cities[0],cityBuildings=cityBuildingPool(city),needsBuildings=buildingCityId!==city.id||cityBuildings.some(b=>b.cityId!==city.id);
   if(needsBuildings){buildingCityId=city.id;buildingQueue=[];buildingQueueIndex=0}
@@ -1659,7 +1647,9 @@ $("vehicleStage").addEventListener("pointerdown",e=>{if(e.target.closest("label"
 $("vehicleStage").addEventListener("pointermove",e=>{if(dragX===null)return;orbit-=(e.clientX-dragX)*.012;orbitPitch=clamp(orbitPitch-(e.clientY-dragY)*.009,.06,1.5);dragX=e.clientX;dragY=e.clientY});
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("vehicleStage").addEventListener(ev,()=>{dragX=null;dragY=null}));
 function loadRoadbook(){
-  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,discoverables,(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook);
+  const land=WorldManager.landAt(P.x,P.z)||WorldManager.lands[0];
+  const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.name+" terminal",city:"Ferries and airlifts"}));
+  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
   return roadbook;
 }
 function saveRoute(){S.roadbook=roadbook.snapshot();save()}
@@ -1677,6 +1667,8 @@ function renderRouteChoice(){
   drawMap($("bigmap"),17000,true);
 }
 function showRouteTab(tab,preferred){
+  if(tab==="tour"&&!roadbook.tours.length)tab="place";
+  $("tourTab").disabled=!roadbook.tours.length;
   routeTab=tab;
   const tour=tab==="tour",list=tour?roadbook.tours:roadbook.destinations,select=$("navChoice");
   $("navLabel").textContent=tour?"Choose a drive":"Choose a destination";
@@ -1694,13 +1686,64 @@ function showRouteTab(tab,preferred){
   if(preferred&&list.includes(preferred))select.value=preferred.id;
   renderRouteChoice();
 }
+function departureLand(){
+  const local=WorldManager.landAt(P.x,P.z);
+  return local?.dock?local:WorldManager.lands[0];
+}
+function refreshTravel(){
+  const port=departureLand(),select=$("travelTo"),prior=select.value;
+  select.replaceChildren();
+  for(const l of WorldManager.lands.filter(l=>l.dock&&l!==port)){
+    const opt=document.createElement("option");opt.value=l.id;opt.textContent=l.name;select.appendChild(opt);
+    if(l.id===prior)select.value=prior;
+  }
+  const near=Math.hypot(P.x-port.port.x,P.z-port.port.z)<=42;
+  $("travelStatus").textContent=near?"Board here. Your active vehicle travels with you.":"Depart from "+port.name+" terminal. Stop on the terminal apron to board.";
+  $("takeFerry").disabled=$("takeFlight").disabled=!near;
+  $("portRoute").hidden=near;
+}
+$("portRoute").onclick=()=>{
+  const id="port-"+departureLand().id;
+  if(roadbook.select(id)){saveRoute();setMapOpen(false)}
+};
+let crossing=null;
+function islandTransfer(service){
+  const port=departureLand(),to=WorldManager.lands.find(l=>l.id===$("travelTo").value&&l.dock);
+  if(crossing||state!=="play"||!to||to===port||boarding||Math.hypot(P.x-port.port.x,P.z-port.port.z)>42)return;
+  const seaLane=l=>l.id==="metro"?[{x:1480,z:0},{x:1550,z:-390},{x:2290,z:-480},{x:4730,z:-480}]:[{x:4730,z:l.port.z}];
+  const stops=service==="Ferry"?[port.port,...seaLane(port),...seaLane(to).reverse(),to.port]:[port.port,to.port];
+  const path=new THREE.CurvePath();
+  for(let i=1;i<stops.length;i++)path.add(new THREE.LineCurve(new THREE.Vector2(stops[i-1].x,stops[i-1].z),new THREE.Vector2(stops[i].x,stops[i].z)));
+  crossing={service,to,path,elapsed:0,duration:service==="Ferry"?6:3};
+  regionalMap=true;$("mapScale").disabled=true;$("closeMap").disabled=true;
+  $("islandTravel").open=true;$("travelTo").disabled=true;$("takeFerry").disabled=$("takeFlight").disabled=true;
+  clearDriveInput();
+}
+function advanceCrossing(dt){
+  const trip=crossing;trip.elapsed+=dt;
+  const progress=Math.min(1,trip.elapsed/trip.duration);
+  $("travelStatus").textContent=trip.service+" to "+trip.to.name+" · "+Math.round(progress*100)+"%";
+  if(progress<1)return;
+  const {to,service}=trip;crossing=null;
+  $("closeMap").disabled=$("mapScale").disabled=$("travelTo").disabled=false;
+  roadbook.clear();saveRoute();roadbook=null;selectedRoute=null;
+  P.x=to.port.x;P.z=to.port.z;P.y=0;P.v=0;P.ang=-Math.PI/2;P.garageFloor=0;P.ramp=null;
+  if(P.onFoot){P.parked={x:P.x-6,z:P.z,y:0,ang:P.ang,turn:0};P.footYaw=P.ang}
+  curTurn=0;clearTrafficContactPairs();
+  T.forEach(t=>{t.active=false;t.retry=0;t.m.visible=false});
+  WorldManager.activeCity=null;loadRoadbook();setMapOpen(false);
+  toast(service+" arrived at "+to.name);
+}
+$("takeFerry").onclick=()=>islandTransfer("Ferry");
+$("takeFlight").onclick=()=>islandTransfer("Airlift");
 function setMapOpen(open){
+  if(crossing)return;
   clearDriveInput();
   $("mapOv").classList.toggle("hide",!open);
   $("miniButton").classList.toggle("hide",open||state!=="play");
   if(open){
-    loadRoadbook();document.body.classList.add("ui-open");regionalMap=false;
-    $("mapScale").textContent="Regional map";
+    loadRoadbook();refreshTravel();document.body.classList.add("ui-open");regionalMap=true;
+    $("mapScale").textContent="Local map";
     const selected=roadbook.active||selectedRoute;
     showRouteTab(selected?(selected.reward?"tour":"place"):routeTab,selected);
     $("closeMap").focus();
@@ -1717,7 +1760,7 @@ $("placeTab").onclick=()=>showRouteTab("place",roadbook.active);
 $("navChoice").onchange=renderRouteChoice;
 $("navStart").onclick=()=>{if(selectedRoute&&roadbook.select(selectedRoute.id)){saveRoute();setMapOpen(false)}};
 $("navCancel").onclick=()=>{roadbook.clear();saveRoute();renderRouteChoice()};
-$("mapScale").onclick=()=>{regionalMap=!regionalMap;$("mapScale").textContent=regionalMap?"Route map":"Regional map";drawMap($("bigmap"),17000,true)};
+$("mapScale").onclick=()=>{regionalMap=!regionalMap;$("mapScale").textContent=regionalMap?"Local map":"Regional map";drawMap($("bigmap"),17000,true)};
  $("interactButton").onclick=tryInteract;
   const runButton=$("runButton"),startJog=e=>{e.preventDefault();K.sprint=1;runButton.classList.add("on");if(e.pointerId!==undefined)runButton.setPointerCapture(e.pointerId)},stopJog=e=>{if(e)e.preventDefault();K.sprint=0;runButton.classList.remove("on")};runButton.addEventListener("pointerdown",startJog);["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,stopJog));
  R.domElement.addEventListener("contextmenu",e=>e.preventDefault());
@@ -1759,15 +1802,20 @@ addEventListener("keyup",e=>{if(km[e.key])K[km[e.key]]=0;if(e.key==="Shift")K.sp
 
 /* ---------- map (used for both the small always-on minimap and the full overlay) ---------- */
 function drawMap(canvas,range,overview=false){
-  if(overview&&!regionalMap)range=1600;
+  if(overview)range=regionalMap?6900:1600;
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,scale=w/range,half=range/2;
-  const viewX=overview&&regionalMap?224:P.x,viewZ=overview&&regionalMap?7532:P.z,projectX=x=>w/2+(x-viewX)*scale,projectZ=z=>h/2+(z-viewZ)*scale;
+  const viewX=overview&&regionalMap?1510:P.x,viewZ=overview&&regionalMap?450:P.z,projectX=x=>w/2+(x-viewX)*scale,projectZ=z=>h/2+(z-viewZ)*scale;
   ctx.clearRect(0,0,w,h);
   {
      ctx.fillStyle="#cdbf9e";ctx.fillRect(0,0,w,h);
     // Parks and city blocks give the map a physical street-map appearance.
     PLACES.filter(p=>p.kind==="park").forEach(p=>{const x=projectX(p.x),y=projectZ(p.z);ctx.fillStyle="#76a76b";ctx.fillRect(x-13*scale,y-13*scale,26*scale,26*scale)});
     WorldManager.drawMap(ctx,w,h,scale,viewX,viewZ,P.x,P.z,overview);
+    if(overview&&regionalMap){
+      for(const l of WorldManager.lands){
+        const x=projectX(l.x),y=projectZ(l.z)-18;ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.strokeStyle="#213637";ctx.lineWidth=3;ctx.strokeText(l.name,x,y);ctx.fillStyle="#fff4d4";ctx.fillText(l.name,x,y);
+      }
+    }
     WorldManager.cities.forEach(city=>city.landmarks.forEach(l=>{const x=projectX(l.worldX),y=projectZ(l.worldZ);if(x<-4||x>w+4||y<-4||y>h+4)return;ctx.fillStyle=discoveredSet.has("landmark:"+city.id+":"+l.name)?"#49d8a5":"#f2c66c";ctx.strokeStyle="#27342e";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-3.5);ctx.lineTo(x+3.5,y);ctx.lineTo(x,y+3.5);ctx.lineTo(x-3.5,y);ctx.closePath();ctx.fill();ctx.stroke()}));
     PLACES.forEach(p=>{const x=projectX(p.x),y=projectZ(p.z),bound=p.kind==="airport"?300:40;if(x<-bound||x>w+bound||y<-bound||y>h+bound)return;
       if(p.kind==="airport"){
@@ -1795,6 +1843,11 @@ function drawMap(canvas,range,overview=false){
     ctx.fillStyle="#ff8a3d";
   T.forEach(t=>{if(!t.active)return;const sx=projectX(t.x),sz=projectZ(t.z);if(sx>-6&&sx<w+6&&sz>-6&&sz<h+6){ctx.beginPath();ctx.arc(sx,sz,3,0,7);ctx.fill()}});
    if(P.onFoot&&P.parked){const cx=projectX(P.parked.x),cz=projectZ(P.parked.z);ctx.fillStyle="#efbd49";ctx.strokeStyle="#263328";ctx.lineWidth=1.5;ctx.fillRect(cx-4,cz-4,8,8);ctx.strokeRect(cx-4,cz-4,8,8)}
+   if(crossing&&overview){
+     const point=crossing.path.getPoint(Math.min(1,crossing.elapsed/crossing.duration));
+     ctx.beginPath();crossing.path.curves.forEach((curve,i)=>{if(!i)ctx.moveTo(projectX(curve.v1.x),projectZ(curve.v1.y));ctx.lineTo(projectX(curve.v2.x),projectZ(curve.v2.y))});
+     ctx.strokeStyle="#ffdf88";ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(projectX(point.x),projectZ(point.y),5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();return;
+   }
    ctx.save();ctx.translate(projectX(P.x),projectZ(P.z));ctx.rotate(P.ang);ctx.fillStyle=P.onFoot?"#f2c28a":"#3fe0c5";
   ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
   }
@@ -1984,6 +2037,7 @@ function step(dt){
     const playerEnd={...playerStart,x:nextX,z:nextZ,angle:P.ang};
     const wallHit=vehicleWorldHit(playerStart,playerEnd);if(wallHit!==null){const contact=safeImpactPose(playerStart,playerEnd,wallHit);nextX=contact.x;nextZ=contact.z;P.ang=contact.angle;hitWall=true}
     let move={ok:true,x:nextX,z:nextZ};
+    if(WorldManager.waterAt(move.x,move.z)){move.ok=false;P.v=0}
     if(move.ok)move=updateParkingDrive(oldX,oldZ,move.x,move.z,move.x-oldX);
     if(move.ok){P.x=move.x;P.z=move.z}else P.v*=.35;
     const moved=Math.hypot(P.x-oldX,P.z-oldZ);
@@ -2064,6 +2118,7 @@ function frame(t){
   if(state!=="play"||!$("mapOv").classList.contains("hide"))silenceEngine();
   const dt=Math.min(.25,(t-last)/1000||0);last=t;
   if(toastT>0){toastT-=dt;if(toastT<=0)$("toast").style.opacity=0}
+  if(crossing)advanceCrossing(dt);
   if(state==="loading")processWorldLoad();
   if(state==="play"&&$("mapOv").classList.contains("hide")){
     const steps=Math.max(1,Math.ceil(dt/.05)),stepDt=dt/steps;

@@ -45,3 +45,11 @@
   .nav-layout { grid-template-columns: minmax(0, 1fr) minmax(220px, 1.1fr); }
   .nav-chart { width: min(100%, 64vh); justify-self: center; }
 }
+
+
+#islandTravel { border: 1px solid #536b66; border-radius: 8px; padding: 9px 11px; }
+#islandTravel summary { cursor: pointer; font-weight: 750; color: #aee5ce; }
+#islandTravel p { margin: 8px 0; font-size: 13px; color: #d5e2da; }
+#travelTo { display: block; width: 100%; margin: 4px 0 8px; min-height: 36px; color-scheme: dark; }
+#islandTravel button { background: #36554c; color: #fff4da; border: 0; padding: 6px 9px; }
+#islandTravel button:disabled { opacity: .5; }

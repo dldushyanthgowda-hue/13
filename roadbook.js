@@ -11,7 +11,7 @@
     }));
   }
 
-  function create(world, sites, blocked, saved) {
+  function create(world, sites, blocked, saved, origin=world.cities[0]) {
     const nodes = [], bins = new Map(), streets = new Map();
     const binSize = 12;
     function link(a, b) {
@@ -47,6 +47,7 @@
       for (const road of city.layout.runtimeRoads) addStreet(road.id, road.name, road.samples);
     }
     world.highways.forEach((road, i) => addStreet("highway-" + i, road.a.name + " – " + road.b.name, straight(road.a, road.b)));
+    for(const road of world.portRoads) addStreet(road.id,road.name,straight(road.a,road.b));
     for (const city of world.cities.filter(c=>!c.layout)) {
       // The two main axes and the cross streets nearest each landmark join the national highway.
       const blocks = Math.floor((city.size / 2 - 15) / city.blockSize);
@@ -72,7 +73,7 @@
       }
       return best;
     }
-    const spawn = closest(world.cities[0], nodes), connected = new Set([spawn]);
+    const spawn = closest(origin, nodes), connected = new Set([spawn]);
     const queue = [spawn];
     for (let i = 0; i < queue.length; i++) for (const edge of queue[i].edges) {
       if (!connected.has(edge.node)) { connected.add(edge.node); queue.push(edge.node); }
@@ -87,7 +88,7 @@
       if (distance(place, node) < 120) destinations.push({id: place.id, name: place.name, group: place.city || "Suryanagar places", stops: [node]});
     }
     function tour(id, name, street, fractions, reward) {
-      const points = streets.get(street).filter(p => connected.has(p));
+      const points = (streets.get(street)||[]).filter(p => connected.has(p));
       if (!points.length) return;
       const stops = fractions.map(f => points[Math.round(f * (points.length - 1))]);
       if (stops.some((p, i) => i && distance(p, stops[i - 1]) < 40)) return;
@@ -95,8 +96,8 @@
     }
     tour("market-mile", "Market Mile", "arterial-northwest-southeast", [.50, .62, .78, .94], 550);
     tour("garden-loop", "South Garden Loop", "apartment-loop", [0, .23, .5, .75, 1], 850);
-    tour("coast-express", "Konkan Express", "highway-0", [.05, .29, .55, .80, .98], 1250);
-    tour("ghat-crossing", "Ghat Crossing", "highway-1", [.02, .28, .51, .76, .98], 1500);
+    tour("island-bridge", "Naral Bridge Run", "highway-0", [.05, .29, .55, .80, .98], 1250);
+
     const entries = [...tours, ...destinations], byId = new Map(entries.map(e => [e.id, e]));
     const completed = new Set((Array.isArray(saved?.completed) ? saved.completed : []).filter(id => byId.get(id)?.reward));
     let active = null, index = 0, guidance = null, timer = 0;

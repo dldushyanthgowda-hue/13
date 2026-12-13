@@ -87,7 +87,7 @@ test("free-drive daylight follows the camera and restores showroom lights",()=>{
   assert.equal(fill.color.getHex(),0xffe4bd);
 });
 
-test("Crescent Bay is a reachable waterfront in an otherwise open Konkan Coast",()=>{
+test("Crescent Bay can be reached by local roads after landing on Konkan Coast",()=>{
   const coast=world.cities.find(c=>c.id==="coast");
   const [bay]=coast.landmarks;
   assert.equal(coast.landmarks.length,1);
@@ -96,6 +96,27 @@ test("Crescent Bay is a reachable waterfront in an otherwise open Konkan Coast",
   assert.ok(world.waterAt(coast.x-570,coast.z));
   assert.equal(world.waterAt(coast.x+200,coast.z+200),false);
   const sites=[{id:"crescent-bay",name:bay.name,x:bay.worldX,z:bay.worldZ}];
-  const routes=context.C13Roadbook.create(world,sites,(x,z)=>world.solidAt(x,z,2.8)||world.waterAt(x,z));
+  const routes=context.C13Roadbook.create(world,sites,(x,z)=>world.solidAt(x,z,2.8)||world.waterAt(x,z),null,coast);
   assert.ok(routes.destinations.some(d=>d.id==="crescent-bay"));
+});
+
+test("only Naral has a road crossing and all three transport terminals have local road access",()=>{
+  assert.equal(world.lands.length,4);
+  assert.equal(world.highways.length,1);
+  const mainland=world.lands.find(l=>l.id==="metro");
+  const coast=world.lands.find(l=>l.id==="coast");
+  const small=world.lands.filter(l=>l.id==="naral"||l.id==="beacon");
+  assert.ok(small.every(l=>l.rx*l.rz<coast.rx*coast.rz));
+  assert.ok(coast.rx*coast.rz<mainland.rx*mainland.rz);
+  assert.equal(world.waterAt(1520,80),false);
+  assert.equal(world.waterAt(1520,115),true);
+  const ports=world.lands.filter(l=>l.dock);
+  assert.equal(ports.length,3);
+  const sites=ports.map(l=>({...l.port,id:"port-"+l.id,name:l.name}));
+  for(const l of ports){
+    assert.equal(world.landAt(l.port.x,l.port.z).id,l.id);
+    const routes=context.C13Roadbook.create(world,sites,(x,z)=>world.waterAt(x,z)||world.solidAt(x,z,2.8),null,l);
+    assert.deepEqual(Array.from(routes.destinations.filter(d=>d.id.startsWith("port-")),d=>d.id),["port-"+l.id]);
+    assert.equal(routes.destinations.some(d=>d.id==="naral"),l.id==="metro");
+  }
 });
