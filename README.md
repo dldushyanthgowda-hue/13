@@ -11,7 +11,7 @@ A third-person open-world driving and walking game built with Three.js. Explore 
 ## Files
 - `index.html` — page structure
 - `style.css` — HUD, garage and menu styling
-- `game.js` — all game logic (driving, traffic, garage, career mode)
+- `game.js` — all game logic (driving, traffic, garage, free drive)
 - `world-system.js` — connected regions, Indian-inspired landmarks, roads, terrain and map
 - `vehicle-system.js` and `veloce-rs-model.js` — shared vehicle builder and Veloce model
 - `vendor/three.min.js`, `vendor/GLTFLoader.js` and `vendor/THREE-LICENSE.txt` — local Three.js r128 runtime, glTF loader and license

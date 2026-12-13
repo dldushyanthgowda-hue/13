@@ -5,6 +5,7 @@ function buildKestrel(T,look,environment){
   const metal=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness,envMap:environment,envMapIntensity:.62,side:T.DoubleSide});
   const body=metal(look.color??0xfa4622,.36,({matte:.64,gloss:.15,pearl:.19,metallic:.24})[look.paintFinish]??.24);
   const carbon=metal(0x22272c,.24,.45),glass=metal(0x304953,.53,.16),ivory=metal(0xfff3d1,.12,.28);
+  glass.transparent=true;glass.opacity=look.glassTint??.43;glass.depthWrite=false;
   const rim=metal(look.wheelColor==="body"?body.color:look.wheelColor??0xc5a465,.66,.28),rubber=metal(0x16191b,0,.85),rotor=metal(0x555c60,.55,.37);
   const lamp=new T.MeshBasicMaterial({color:0xe7ffff}),tail=new T.MeshBasicMaterial({color:0xff3026});
   function loft(rows,material,parent=root,omit=()=>false){
@@ -31,9 +32,59 @@ function buildKestrel(T,look,environment){
   hull([[-.95,.22,.47,.52],[-.74,.50,.48,.65],[-.33,.57,.51,.89],[.04,.55,.55,1.03],[.39,.48,.55,1.04],[.70,.37,.55,.91],[1.09,.16,.55,.66]],glass,0,canopy,(j,i)=>i===7);
   hull([[-.30,.034,.885,.905],[.04,.05,1.022,1.045],[.39,.05,1.035,1.057],[.76,.07,.865,.90],[1.06,.09,.65,.68]],body,0,canopy);
   const stripe=hull([[-2.30,.06,.266,.274],[-2.05,.072,.348,.358],[-1.46,.09,.448,.46],[-.90,.10,.528,.54]],ivory);stripe.visible=look.decal!=="none";
-  box(0,.28,0,1.02,.08,1.45,carbon);box(0,.36,.06,.44,.10,.48,carbon);
-  box(0,.54,.33,.46,.46,.10,carbon).rotation.x=.25;
+  box(0,.28,0,1.02,.08,1.45,carbon);
+  const cloth=metal(look.interiorColor??0x31363a,.02,.88),webbing=metal(0xb83f28,0,.86);
+  const cockpitMetal=metal(0x959da0,.68,.34),display=metal(0x142528,.18,.21);
+  const cyan=new T.MeshBasicMaterial({color:0x73ddd8});
+  // Batch fixed trim so extra cockpit details stay inexpensive in the mobile garage.
+  const cabinParts=new Map(),stamp=new T.Object3D();
+  function trimPart(m,x,y,z,w,h,d,rx=0,rz=0){
+    if(!cabinParts.has(m))cabinParts.set(m,[]);
+    stamp.position.set(x,y,z);stamp.rotation.set(rx,0,rz);stamp.scale.set(w,h,d);
+    stamp.updateMatrix();cabinParts.get(m).push(stamp.matrix.clone());
+  }
+  box(0,.365,.065,.41,.082,.46,cloth);
+  box(0,.573,.323,.39,.415,.075,cloth).rotation.x=.25;
+  box(0,.817,.389,.213,.115,.083,cloth).rotation.x=.25;
+  for(const side of [-1,1]){
+    hull([[-.17,.023,.327,.375],[-.05,.041,.325,.422],[.22,.043,.33,.48],[.31,.026,.36,.47]],cloth,side*.204);
+    trimPart(cloth,side*.185,.584,.294,.058,.344,.098,.25,side*-.06);
+    trimPart(webbing,side*.087,.584,.274,.045,.389,.012,.25,side*-.12);
+    trimPart(webbing,side*.063,.411,.126,.044,.014,.225);
+    trimPart(webbing,side*.132,.419,.021,.15,.013,.036,0,side*.08);
+    trimPart(cockpitMetal,side*.089,.653,.282,.055,.025,.018,.25);
+    trimPart(carbon,side*.353,.414,.04,.104,.17,.62);
+    trimPart(cockpitMetal,side*.397,.505,.02,.014,.01,.58);
+  }
+  trimPart(cockpitMetal,0,.426,.022,.081,.027,.066);
+  trimPart(webbing,0,.445,.022,.034,.012,.034);
+  // Recessed instrument panel and a row of shift lights above the display.
+  hull([[-.67,.29,.42,.51],[-.586,.34,.43,.603],[-.501,.295,.44,.594]],carbon);
+  trimPart(display,0,.553,-.491,.197,.074,.014);
+  for(let i=0;i<7;i++){
+    trimPart(i<5?cyan:tail,(i-3)*.023,.606,-.515,.014,.009,.012);
+    trimPart(cyan,-.075+i*.014,.552,-.481,.009,.009+i*.003,.004);
+  }
   const steeringWheel=new T.Mesh(new T.TorusGeometry(.13,.023,8,24),carbon);steeringWheel.position.set(0,.59,-.34);root.add(steeringWheel);
+  trimPart(carbon,0,.57,-.415,.055,.055,.15);
+  trimPart(cockpitMetal,0,.589,-.34,.23,.022,.015);
+  trimPart(cockpitMetal,0,.53,-.34,.024,.104,.016);
+  trimPart(carbon,0,.583,-.322,.095,.059,.025);
+  trimPart(ivory,0,.72,-.339,.022,.031,.048);
+  for(const side of [-1,1]){
+    trimPart(cockpitMetal,side*.088,.591,-.378,.031,.085,.012,0,side*-.18);
+    trimPart(side<0?cyan:tail,side*.044,.595,-.305,.017,.014,.008);
+    trimPart(cockpitMetal,side*.069,.372,-.546,.068,.082,.014,.31);
+    for(let i=0;i<3;i++)trimPart(rubber,side*.069,.352+i*.019,-.533+i*.006,.052,.006,.005,.31);
+  }
+  trimPart(cockpitMetal,.35,.509,.052,.023,.082,.023,-.14);
+  trimPart(cloth,.35,.556,.047,.043,.034,.043);
+  for(let i=0;i<3;i++)trimPart(i===0?webbing:cockpitMetal,-.353,.512,-.11+i*.062,.029,.024,.033);
+  const unit=new T.BoxGeometry(1,1,1);
+  for(const [material,parts] of cabinParts){
+    const group=new T.InstancedMesh(unit,material,parts.length);
+    parts.forEach((matrix,index)=>group.setMatrixAt(index,matrix));root.add(group);
+  }
   root.userData.wheels=[];
   for(const s of [-1,1]){
     for(const z of [-1.4,1.34]){

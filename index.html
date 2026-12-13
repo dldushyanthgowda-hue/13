@@ -10,7 +10,6 @@
 <title>Cars 13: Bharat Open Roads</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="roadbook.css">
-<link rel="stylesheet" href="career.css">
 </head>
 <body class="ui-open">
 <div id="bootError" class="boot-error hide" role="alert" aria-live="assertive"></div>
@@ -20,7 +19,7 @@
 <div id="hud" class="hide">
   <div class="instruments"><div id="spd">0<small>km/h</small></div><div id="gear">Gear 1</div><div class="rev-track" aria-hidden="true"><i id="revs"></i></div></div>
   <button type="button" id="cameraButton" title="Change driving camera (C)">Chase cam</button>
-  <div id="right"><div id="lvl">Level 1</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div><div id="raceClock" class="hide"><span id="raceClockLabel">Lap time</span><b id="raceClockValue">0:00.0</b><small id="raceSplit"></small></div></div>
+  <div id="right"><div id="lvl">Free drive</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div></div>
 </div>
 <div id="toast"></div>
 <button id="menuButton" class="menu-button hide" aria-label="Pause game" title="Pause game"><span></span><span></span></button>
@@ -57,7 +56,6 @@
     <div class="brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
     <nav class="mode-tabs" aria-label="Game sections">
       <button class="tab active" id="tabGarage">Garage</button>
-      <button class="tab" id="mCareer">Career</button>
       <button class="tab" id="mFree">Free drive</button>
     </nav>
     <div class="garage-balance"><small>CASH · RUPEES</small><b id="garageCash">₹0</b><span>BEST <b id="best">0</b> m</span></div>
@@ -73,11 +71,6 @@
         <p>Start in Suryanagar. Open the map to choose a destination or take a checkpoint drive.</p>
         <dl class="trip-facts"><div><dt>Departure</dt><dd>Suryanagar</dd></div><div><dt>Vehicle</dt><dd id="tripCar"></dd></div><div><dt>Places discovered</dt><dd id="tripPlaces"></dd></div><div><dt>Longest drive</dt><dd id="tripBest"></dd></div></dl>
         <button id="tripGarage" class="btn" type="button">Change vehicle</button>
-      </section>
-      <section id="raceSelect" class="race-select hide" aria-label="Career race levels">
-        <div class="race-select-heading"><span class="eyebrow">C13 CAREER SERIES</span><h2>Pick your next race</h2><div class="race-format" role="group" aria-label="Event format"><button id="circuitFormat" type="button" aria-pressed="true">Circuit race</button><button id="trialFormat" type="button" aria-pressed="false">Solo time trial</button></div><p id="raceFormatHelp">Finish a circuit race to unlock the next event.</p></div>
-        <div id="raceLevels" class="race-levels"></div>
-        <div class="race-car-note"><span class="live-dot"></span><span id="raceCarName">Kestrel R</span><small>YOUR GRID CAR</small></div>
       </section>
       <div class="panel-heading"><div><span class="eyebrow">Vehicle setup</span><h2 id="panelCarName">Kestrel R</h2></div><span class="panel-step" id="panelStep"></span></div>
       <dl class="performance" id="panelCarStats"><div><dt>Top speed</dt><dd id="statSpeed"></dd><i></i></div><div><dt>Acceleration</dt><dd id="statAccel"></dd><i></i></div><div><dt>Handling</dt><dd id="statHandling"></dd><i></i></div></dl>
@@ -114,7 +107,7 @@
       <p class="garage-help">Drive: W / S and A / D · E exits when stopped. On foot: WASD to explore Indian landmarks, Shift to jog, E to re-enter. Drag the world to look around.</p>
     </section>
   </main>
-  <footer class="garage-footer"><div class="selected-mode"><span class="live-dot"></span><span id="modeLabel">CAREER MODE · LEVEL 1</span></div><button class="btn go" id="start">Start career <span aria-hidden="true">→</span></button></footer>
+  <footer class="garage-footer"><div class="selected-mode"><span class="live-dot"></span><span id="modeLabel">FREE DRIVE</span></div><button class="btn go" id="start">Start free drive <span aria-hidden="true">→</span></button></footer>
 </div>
 <div class="ov hide" id="pauseOv"><div class="card pause-card">
   <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1>
@@ -127,19 +120,6 @@
   <h1 id="ot">Crashed</h1><p id="os"></p>
   <div class="row"><button class="btn go" id="again">Drive again</button><button class="btn" id="toGarage">Garage</button></div>
 </div></div>
-<div class="ov hide race-complete" id="raceComplete" role="dialog" aria-modal="true" aria-labelledby="raceCompleteTitle">
-  <div class="race-complete-card">
-    <div class="celebration-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="race-medal" aria-hidden="true">★</div>
-    <p class="eyebrow" id="raceCompleteKicker">RACE FINISHED</p>
-    <h1 id="raceCompleteTitle">LEVEL 1 COMPLETE!</h1>
-    <p id="raceCompleteMessage">You crossed the finish line.</p>
-    <div class="race-timing-results"><div><small>Total time</small><b id="raceTotal"></b></div><div><small>Fastest lap</small><b id="raceFastest"></b></div><div><small>Personal best</small><b id="racePersonal"></b></div></div>
-    <div class="race-reward"><span>CAREER REWARD</span><b id="raceReward">+₹500</b></div>
-    <div class="row race-complete-actions"><button class="btn go" id="raceNext">Next level</button><button class="btn" id="raceReplay">Race again</button><button class="btn" id="raceToGarage">Career garage</button></div>
-  </div>
-</div>
-<div id="raceCallout" class="race-callout hide" aria-live="assertive"></div>
 <div class="ov hide loading-screen" id="loadingOv" role="status" aria-live="polite" aria-busy="true">
   <section class="loading-card" aria-label="Preparing the world">
     <div class="loading-brand"><span class="brand-mark">C13</span><div><b>CARS 13</b><small>BHARAT OPEN ROADS</small></div></div>
@@ -161,7 +141,6 @@
 <script src="roadbook.js"></script>
 <script src="aravalli.js"></script>
 <script src="kestrel-r.js"></script>
-<script src="race-timing.js"></script>
 <script src="aarav-shapes.js"></script>
 <script src="aarav.js"></script>
 <script src="game.js"></script>

@@ -8,7 +8,7 @@ const collision = context.window.C13VehicleSystem.Collision;
 const car = (x, z, angle = 0) => ({ x, z, angle, halfLength: 2.2, halfWidth: 1.2 });
 
 const gameSource = fs.readFileSync("game.js", "utf8");
-assert.equal((gameSource.match(/VehicleCollision\.resolvePairAtFirstContact\(/g) || []).length, 3, "free-drive player, traffic pairs, and race rivals must use the shared first-contact response");
+assert.equal((gameSource.match(/VehicleCollision\.resolvePairAtFirstContact\(/g) || []).length, 2, "free-drive player and traffic pairs must use the shared first-contact response");
 const playerImpactStart = gameSource.indexOf("const impact=VehicleCollision.resolvePairAtFirstContact(playerStart,playerEnd");
 const playerTrafficResponse = playerImpactStart < 0 ? "" : gameSource.slice(playerImpactStart, gameSource.indexOf('if(contact.created&&cd<=0){cd=.8;toast("Crash!")}', playerImpactStart));
 assert.ok(playerTrafficResponse, "player-to-traffic response should clamp both vehicles to first contact");
