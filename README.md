@@ -2,7 +2,7 @@
 
 A third-person open-world driving and walking game built with Three.js. Explore Suryanagar Mainland and three islands. Drive across the bridge to Naral Fish Market and Naral Cruise Terminal. The harbour offers cruise-ship and passenger-launch crossings through Island transport in the Roadbook. Reach Konkan Coast and Beacon Cay by ferry or airlift from a coastal terminal in the Roadbook. City traffic follows left-hand road flow and includes auto-rickshaws, Mumbai taxis, scooters, buses and cars. Leave your vehicle to walk through the streets, discover named places and landmarks, and earn exploration rewards that save with your garage cash. The economy uses Indian rupees and lakh/crore number grouping.
 
-New players start on foot outside Suryanagar Motors. Walk through the glass frontage, speak with Meera, and browse the existing nine-car collection. Collect an owned car outside and use the normal entry control to drive away. Returning players can find the showroom through Roadbook destinations.
+Opening or refreshing the game starts you on foot outside Suryanagar Motors, including when you have a saved collection. Walk through the glass frontage, speak with Meera, and browse the existing nine-car collection. Collect an owned car outside and use the normal entry control to drive away. Returning players can find the showroom through Roadbook destinations.
 
 ## Controls
 - In a car: W / S accelerate and brake, A / D steer, E exits when stopped.

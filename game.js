@@ -46,12 +46,10 @@ function nearVehicleSweep(from,to,x,z,radius){
   const qx=from.x+dx*t,qz=from.z+dz*t;return Math.hypot(x-qx,z-qz)<=radius+Math.hypot(from.halfLength,from.halfWidth)+.18;
 }
 let S={cash:0,owned:[0],best:0};
-let showroomStart=true;
 try{
   const stored=localStorage.getItem("cars13v14");
-  if(stored){Object.assign(S,JSON.parse(stored));showroomStart=S.showroomPending===true}
+  if(stored)Object.assign(S,JSON.parse(stored));
 }catch(e){}
-if(showroomStart)S.showroomPending=true;
 S.custom=S.custom&&typeof S.custom==="object"?S.custom:{};
 S.owned=[...new Set([0,...(Array.isArray(S.owned)?S.owned:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<CARS.length)])];
 S.discovered=Array.isArray(S.discovered)?S.discovered:[];
@@ -1519,7 +1517,7 @@ function leaveSeller(collect){
   if(collect){
     if(!S.owned.includes(sel))return;
     snd();if(AC&&AC.state==="suspended")AC.resume();
-    S.lastCar=sel;S.showroomPending=false;showroomStart=false;save();
+    S.lastCar=sel;save();
     P.parked={x:dealer.x+8,z:dealer.z-13,y:0,ang:-Math.PI/2,garageFloor:0,ramp:null,turn:0};
     const spot=doorLanding(P.parked);P.x=spot.x;P.z=spot.z;P.y=0;P.footYaw=P.parked.ang;P.ang=P.footYaw;
   }else setCar(returnCar);
@@ -2212,7 +2210,7 @@ function frame(t){
   }
 }
 setCar(Number.isInteger(reviewCar)&&reviewCar>=0&&reviewCar<CARS.length?reviewCar:reviewView?2:S.lastCar);drawGarage();
-if(showroomStart&&!reviewView&&reviewCar===null)beginWorld(true);
+if(!reviewView&&reviewCar===null)beginWorld(true);
 else $("garage").classList.remove("hide");
 requestAnimationFrame(frame);
 })();
