@@ -1303,6 +1303,7 @@ function tryInteract(){
   if(boarding)return;
   if(state!=="play"||!$("mapOv").classList.contains("hide"))return;
   if(P.onFoot){
+    if(readyToFly()){boardFlight();return}
     if(dealer.atSeller(P.x,P.z)){openSeller();return}
     if(!P.parked)return;
     const car=P.parked;if(Math.hypot(P.x-car.x,P.z-car.z)>5.2){toast("Your car is "+Math.round(Math.hypot(P.x-car.x,P.z-car.z))+" m away");return}
@@ -1335,6 +1336,11 @@ function updateInteractionUI(){
     buttonText="BROWSE WITH MEERA";disabled=!dealer.atSeller(P.x,P.z);
   }else if(P.onFoot&&!P.parked){
     hintText="Walk through the open entrance at Suryanagar Motors to meet the seller.";buttonText="MEET THE SELLER";disabled=true;
+  }
+  const origin=ticketOrigin();
+  if(P.onFoot&&origin&&Math.hypot(P.x-origin.gate.x,P.z-origin.gate.z)<55){
+    const ready=readyToFly();hintText="Flight to "+WorldManager.lands.find(l=>l.id===S.planeTicket.to).name+" · Walk to the yellow boarding mark beside the plane.";
+    buttonText=ready?"BOARD PLANE":"BOARDING GATE";disabled=!ready;
   }
   const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
@@ -1690,7 +1696,7 @@ $("vehicleStage").addEventListener("pointermove",e=>{if(dragX===null)return;orbi
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("vehicleStage").addEventListener(ev,()=>{dragX=null;dragY=null}));
 function loadRoadbook(){
   const land=WorldManager.landAt(P.x,P.z)||WorldManager.lands[0];
-  const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.id==="naral"?"Naral Cruise Terminal":l.name+" terminal",city:"Ferries and airlifts"}));
+  const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.id==="naral"?"Naral Cruise Terminal":l.name+" terminal",city:"Ferries and flights"}));
   if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites,{id:"showroom",name:"Suryanagar Motors",x:dealer.x,z:dealer.z-14,city:"Suryanagar Mainland"}],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
   return roadbook;
 }
@@ -1757,6 +1763,17 @@ function updateSailingOptions(){
     $(id).hidden=!naralRoute;$(id).disabled=$("takeFerry").disabled;
   }
   $("takeFlight").hidden=naralRoute;
+  const dest=WorldManager.lands.find(l=>l.id===$("travelTo").value);
+  const fare=dest?airfare(port,dest):0,ticket=S.planeTicket;
+  $("refundFlight").hidden=!ticket;
+  $("takeFlight").disabled=!!ticket||!dest||!atBoardingPoint(port)||Math.floor(S.cash+run)<fare;
+  $("takeFlight").textContent="Buy plane ticket · "+money(fare);
+  if(ticket){
+    const from=WorldManager.lands.find(l=>l.id===ticket.from),to=WorldManager.lands.find(l=>l.id===ticket.to);
+    $("travelStatus").textContent="Ticket: "+from.name+" → "+to.name+". Board on foot at the yellow mark beside the plane.";
+  }else if(!naralRoute&&atBoardingPoint(port)){
+    $("travelStatus").textContent="Plane fare "+money(fare)+" · Available "+money(S.cash+run)+". Buy a ticket, then walk to the plane.";
+  }
 }
 $("travelTo").onchange=updateSailingOptions;
 $("portRoute").onclick=()=>{
@@ -1768,12 +1785,12 @@ function islandTransfer(service){
   const port=departureLand(),to=WorldManager.lands.find(l=>l.id===$("travelTo").value&&l.dock);
   if(crossing||state!=="play"||!to||to===port||boarding||!atBoardingPoint(port))return;
   const naralRoute=port.id==="naral"||to.id==="naral";
-  if((service==="Airlift"&&naralRoute)||((service==="Cruise ship"||service==="Passenger launch")&&!naralRoute))return;
+  if((service==="Cruise ship"||service==="Passenger launch")&&!naralRoute)return;
   const seaLane=l=>l.id==="metro"?[{x:1480,z:0},{x:1550,z:-390},{x:2290,z:-480},{x:4730,z:-480}]:[{x:4730,z:l.port.z}];
-  const stops=service!=="Airlift"?[port.port,...seaLane(port),...seaLane(to).reverse(),to.port]:[port.port,to.port];
+  const stops=[port.port,...seaLane(port),...seaLane(to).reverse(),to.port];
   const path=new THREE.CurvePath();
   for(let i=1;i<stops.length;i++)path.add(new THREE.LineCurve(new THREE.Vector2(stops[i-1].x,stops[i-1].z),new THREE.Vector2(stops[i].x,stops[i].z)));
-  crossing={service,to,path,elapsed:0,duration:({"Ferry":6,"Cruise ship":9,"Passenger launch":4,"Airlift":3})[service]};
+  crossing={service,to,path,elapsed:0,duration:({"Ferry":6,"Cruise ship":9,"Passenger launch":4})[service]};
   regionalMap=true;$("mapScale").disabled=true;$("closeMap").disabled=true;
   $("islandTravel").open=true;$("travelTo").disabled=true;$("takeFerry").disabled=$("takeFlight").disabled=true;
   $("takeCruise").disabled=$("takeLaunch").disabled=true;
@@ -1797,7 +1814,66 @@ function advanceCrossing(dt){
 $("takeCruise").onclick=()=>islandTransfer("Cruise ship");
 $("takeLaunch").onclick=()=>islandTransfer("Passenger launch");
 $("takeFerry").onclick=()=>islandTransfer("Ferry");
-$("takeFlight").onclick=()=>islandTransfer("Airlift");
+let flight=null;
+function airfare(from,to){return Math.ceil(Math.hypot(from.port.x-to.port.x,from.port.z-to.port.z)/600)*10}
+function ticketOrigin(){return S.planeTicket&&WorldManager.lands.find(l=>l.id===S.planeTicket.from&&l.gate)}
+function readyToFly(){
+  const l=ticketOrigin();return !!(l&&P.onFoot&&!boarding&&Math.hypot(P.x-l.gate.x,P.z-l.gate.z)<3);
+}
+$("takeFlight").onclick=()=>{
+  const from=departureLand(),to=WorldManager.lands.find(l=>l.id===$("travelTo").value);
+  if(state!=="play"||crossing||S.planeTicket||!from.gate||!to?.gate||to===from||!atBoardingPoint(from))return;
+  const fare=airfare(from,to);
+  if(Math.floor(S.cash+run)<fare)return;
+  bankRun();S.cash-=fare;S.planeTicket={from:from.id,to:to.id,fare};save();
+  setMapOpen(false);toast("Ticket to "+to.name+" · Board on foot beside the plane.");
+};
+$("refundFlight").onclick=()=>{
+  if(!S.planeTicket||flight||crossing)return;
+  S.cash+=S.planeTicket.fare;delete S.planeTicket;save();refreshTravel();
+};
+function boardFlight(){
+  if(state!=="play"||!readyToFly())return;
+  const from=ticketOrigin(),to=WorldManager.lands.find(l=>l.id===S.planeTicket.to);
+  const craft=createIslandPlane(THREE);
+  craft.plane.position.copy(from.aircraft.plane.position);sc.add(craft.plane);
+  from.aircraft.plane.visible=false;to.aircraft.plane.visible=false;
+  const a=from.aircraft.plane.position,b=to.aircraft.plane.position;
+  const waypoint=(p,height,offset)=>new THREE.Vector3(p.x,p.y+height,p.z+offset);
+  const route=new THREE.CatmullRomCurve3([a.clone(),waypoint(a,0,-45),waypoint(a,6,-94),
+    waypoint(a,58,-220),new THREE.Vector3((a.x+b.x)/2,185,(a.z+b.z)/2),
+    waypoint(b,42,-200),waypoint(b,4,-91),waypoint(b,0,-47),b.clone()]);
+  flight={from,to,craft,route,time:0,startX:P.x,startZ:P.z,carryCar:!!P.parked};
+  clearDriveInput();silenceEngine();state="flight";
+  for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton","navHint"])$(id).classList.add("hide");
+  $("flightStatus").classList.remove("hide");
+}
+function advanceFlight(dt){
+  const f=flight;f.time+=dt;
+  const a=f.from.aircraft.plane.position,m=f.craft.plane;
+  const phase=Math.min(1,Math.max(0,(f.time-1.4)/13));
+  const tangent=f.route.getTangent(phase);
+  m.position.copy(f.route.getPoint(phase));
+  m.rotation.y=Math.atan2(-tangent.x,-tangent.z);
+  m.rotation.x=Math.asin(Math.min(.25,Math.max(-.25,tangent.y)));
+  f.craft.propellers.forEach(r=>r.rotation.z+=dt*38);
+  if(f.time<=1.4){
+    const t=f.time/1.4;P.x=f.startX+(a.x-1.2-f.startX)*t;P.z=f.startZ+(a.z-1.65-f.startZ)*t;P.y=t;
+    playerAvatar.group.position.set(P.x,P.y,P.z);playerAvatar.group.rotation.y=-Math.PI/2;
+  }else{P.x=m.position.x;P.y=m.position.y;P.z=m.position.z}
+  cam.position.set(m.position.x-15,m.position.y+7,m.position.z+13);
+  cam.lookAt(m.position.x,m.position.y+2,m.position.z);cam.fov=58;cam.updateProjectionMatrix();
+  $("flightStatus").textContent=(f.time<1.4?"Boarding":phase<.2?"Taking off":phase>.8?"Landing":"In flight")+" · "+f.to.name;
+  if(phase<1)return;
+  sc.remove(m);const geometries=new Set(),materials=new Set();m.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}});geometries.forEach(g=>g.dispose());materials.forEach(v=>v.dispose());
+  f.from.aircraft.plane.visible=f.to.aircraft.plane.visible=true;
+  P.x=f.to.gate.x;P.z=f.to.gate.z;P.y=P.v=0;P.footYaw=P.ang=Math.PI;
+  if(f.carryCar)P.parked={x:f.to.port.x-7,z:f.to.port.z,y:0,ang:0,turn:0,garageFloor:0,ramp:null};
+  delete S.planeTicket;if(roadbook){roadbook.clear();saveRoute()}else save();
+  roadbook=null;selectedRoute=null;clearTrafficContactPairs();T.forEach(t=>{t.active=false;t.retry=0;t.m.visible=false});
+  state="play";flight=null;$("flightStatus").classList.add("hide");$("navHint").classList.remove("hide");
+  showDriveUI();toast("Arrived at "+f.to.name);
+}
 function setMapOpen(open){
   if(crossing)return;
   clearDriveInput();
@@ -2163,7 +2239,8 @@ function world(dt){
   P.car.visible=inGarage||!P.onFoot||!!P.parked;showroomShadow.visible=P.car.visible;
   dealer.group.visible=freeWorld&&Math.hypot(P.x-dealer.x,P.z-dealer.z)<620;dealer.roof.visible=!dealer.inside(P.x,P.z);
   playerAvatar.group.visible=!inGarage&&(P.onFoot||!!boarding)&&(state==="play"||state==="paused");
-  if(playerAvatar.group.visible&&!boarding){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
+  if(flight)playerAvatar.group.visible=flight.time<=1.4;
+  if(playerAvatar.group.visible&&!boarding&&!flight){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
   showroomStage.position.set(P.x,P.y,P.z);showroomLights.position.set(P.x,P.y,P.z);
   const shadowPose=freeWorld&&P.onFoot&&P.parked?P.parked:P;
   showroomShadow.position.set(shadowPose.x,shadowPose.y+(inGarage?.006:.18),shadowPose.z);
@@ -2182,6 +2259,7 @@ function frame(t){
   if(state!=="play"||!$("mapOv").classList.contains("hide"))silenceEngine();
   const dt=Math.min(.25,(t-last)/1000||0);last=t;
   if(toastT>0){toastT-=dt;if(toastT<=0)$("toast").style.opacity=0}
+  if(flight)advanceFlight(dt);
   if(crossing)advanceCrossing(dt);
   if(state==="loading")processWorldLoad();
   if(state==="play"&&$("mapOv").classList.contains("hide")){

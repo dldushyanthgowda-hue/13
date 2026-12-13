@@ -38,7 +38,7 @@
       <details id="islandTravel"><summary>Island transport</summary>
         <p id="travelStatus"></p><label for="travelTo">Destination terminal</label><select id="travelTo"></select>
         <button type="button" id="portRoute">Route to terminal</button>
-        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeCruise" hidden>Take cruise ship</button> <button type="button" id="takeLaunch" hidden>Take passenger launch</button> <button type="button" id="takeFlight">Take airlift</button>
+        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeCruise" hidden>Take cruise ship</button> <button type="button" id="takeLaunch" hidden>Take passenger launch</button> <button type="button" id="takeFlight">Buy plane ticket</button> <button type="button" id="refundFlight" hidden>Refund ticket</button>
       </details>
       <div class="nav-tabs" aria-label="Route type"><button type="button" id="tourTab" aria-pressed="true">Checkpoint drives</button><button type="button" id="placeTab" aria-pressed="false">Destinations</button></div>
       <label for="navChoice" id="navLabel">Choose a drive</label><select id="navChoice"></select>
@@ -49,6 +49,7 @@
     </div>
   </div>
 </div></div>
+<div class="world-hint hide" id="flightStatus" role="status"></div>
 <div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
 <div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
 <div class="ov garage-screen hide" id="garage">
@@ -144,6 +145,7 @@
 <script src="vehicle-system.js"></script>
 <script src="crescent-bay.js"></script>
 <script src="naral-harbour.js"></script>
+<script src="island-plane.js"></script>
 <script src="world-system.js"></script>
 <script src="roadbook.js"></script>
 <script src="aravalli.js"></script>

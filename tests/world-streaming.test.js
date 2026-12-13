@@ -7,7 +7,7 @@ const THREE=require("../vendor/three.min.js");
 const noop=()=>{};
 const paint=new Proxy({}, {get:()=>noop});
 const context={window:{},document:{createElement:()=>({getContext:()=>paint})}};
-for(const file of ["vehicle-system.js","crescent-bay.js","naral-harbour.js","world-system.js","roadbook.js"]){
+for(const file of ["vehicle-system.js","crescent-bay.js","naral-harbour.js","island-plane.js","world-system.js","roadbook.js"]){
   const filename=path.join(__dirname,"..",file);
   vm.runInNewContext(fs.readFileSync(filename,"utf8"),context,{filename});
 }
