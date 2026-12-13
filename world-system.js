@@ -46,7 +46,7 @@
   const CITY_CONFIGS = [
     { id:"metro", name:"Suryanagar", biome:"temperate", x:0, z:0, size:1792, blockSize:56, roadWidth:20, buildingStyle:"skyline", density:1.15, terrainStyle:"urban", colorTheme:[0xc98b57,0xb8674f,0x788b85,0xd2b36d], fixture:"double", parkStyle:"civic", layout:SURYA_LAYOUT, landmarks:[{type:"gateway",name:"Gateway of Suryanagar",x:252,z:252},{type:"plaza",name:"Chowpatty Promenade",x:-252,z:252}] },
     { id:"coast", name:"Konkan Coast", biome:"coastal", x:3500, z:1950, size:1344, blockSize:56, roadWidth:22, buildingStyle:"waterfront", density:.82, terrainStyle:"coastal", colorTheme:[0xd0a271,0xb97056,0x71949a,0xe2c594], fixture:"marine", parkStyle:"promenade", feature:"bridge", landmarks:[{type:"bay",name:"Crescent Bay",x:-395,z:55}] },
-    { id:"naral", name:"Naral Isle", biome:"green", x:1900,z:80,size:280,blockSize:56,roadWidth:16,buildingStyle:"garden",terrainStyle:"plain",colorTheme:[0xd8ac78,0x94a67b],fixture:"marine",parkStyle:null,landmarks:[] },
+    { id:"naral", name:"Naral Isle", biome:"green", x:1900,z:80,size:280,blockSize:56,roadWidth:16,buildingStyle:"garden",terrainStyle:"plain",colorTheme:[0xd8ac78,0x94a67b],fixture:"marine",parkStyle:null,landmarks:[{type:"fishMarket",name:"Naral Fish Market",x:201,z:21}] },
     { id:"beacon", name:"Beacon Cay", biome:"temperate", x:3110,z:-1730,size:280,blockSize:56,roadWidth:16,buildingStyle:"garden",terrainStyle:"plain",colorTheme:[0xd0b380,0x74959a],fixture:"marine",parkStyle:null,landmarks:[] }
   ];
   const CITY_CHARACTER={metro:{roadStyle:"left-side urban arterial",airport:"international",landmarkStyle:"Mumbai civic",country:"India"},coast:{roadStyle:"coastal promenade",landmarkStyle:"Konkan coast",country:"India"},mountain:{roadStyle:"ghat road",landmarkStyle:"Sahyadri",country:"India"},industry:{roadStyle:"Deccan freight grid",landmarkStyle:"industrial",country:"India"},desert:{roadStyle:"Rann highway",landmarkStyle:"Kutch desert",country:"India"},green:{roadStyle:"backwater garden road",landmarkStyle:"Kerala",country:"India"},luxury:{roadStyle:"boulevard grid",landmarkStyle:"Bengaluru modern",country:"India"},old:{roadStyle:"pink city lanes",landmarkStyle:"Rajasthani heritage",country:"India"},racing:{roadStyle:"coastal race district",racingStyle:"grand circuit",landmarkStyle:"Tamil motorsport",country:"India"},logistics:{roadStyle:"port access road",airport:"cargo",landmarkStyle:"Kutch logistics",country:"India"}};
@@ -141,9 +141,15 @@
       const [rx,rz]=dimensions[c.id];
       const outline=coastShape.map(([x,z])=>[c.x+x*rx,c.z+z*rz*(c.id==="beacon"||c.id==="coast"?-1:1)]);
       return {id:c.id,name:c.id==="metro"?"Suryanagar Mainland":c.name,x:c.x,z:c.z,rx,rz,outline,
-        port:{x:c.x+rx-24,z:c.z},dock:c.id!=="naral"};
+        port:{x:c.x+rx-24,z:c.z},dock:true};
     });
-    const landAt=(x,z)=>lands.find(l=>Math.abs(x-l.x)<=l.rx&&Math.abs(z-l.z)<=l.rz&&pointInPolygon(x,z,l.outline));
+    const naral=lands.find(l=>l.id==="naral");
+    const quay=window.C13NaralHarbour.quay;
+    function onQuay(x,z){
+      const dx=x-naral.port.x,dz=z-naral.port.z;
+      return dx>=quay.left&&dx<=quay.right&&dz>=quay.north&&dz<=quay.south;
+    }
+    const landAt=(x,z)=>onQuay(x,z)?naral:lands.find(l=>Math.abs(x-l.x)<=l.rx&&Math.abs(z-l.z)<=l.rz&&pointInPolygon(x,z,l.outline));
     const bridgeStart={x:755,z:80,name:"Outer Ring Road"};
     const bridgeEnd=cities.find(c=>c.id==="naral");
     const bridgeDeck=(x,z)=>x>=bridgeStart.x&&x<=bridgeEnd.x&&Math.abs(z-80)<=14;
@@ -510,6 +516,12 @@
       if(!cities.find(c=>c.id===land.id).layout){
         mesh(new THREE.BoxGeometry(x-land.x,.1,15),mat("port pavement",0x42464a),(land.x+x)/2,.015,z);
       }
+      if(land===naral){
+        window.C13NaralHarbour.build(THREE,region,land.port,solids);
+        signBoard(null,x-63,z+8,Math.PI/2,"Naral Fish Market");
+        signBoard(null,x-18,z+10,Math.PI/2,"Naral Cruise Terminal");
+        continue;
+      }
       mesh(new THREE.BoxGeometry(58,.22,48),mat("terminal apron",0x888279),x,.01,z);
       mesh(new THREE.BoxGeometry(44,.6,8),mat("pier timber",0x956f50),x+24,.15,z+16);
       mesh(new THREE.BoxGeometry(22,2,8),mat("ferry hull",0x244c61),x+40,.8,z+24);
@@ -533,7 +545,7 @@
       if(c.id==="coast"){buildCrescentBay(c);continue}
       if(c.terrainStyle==="mountain")createHills(c,8,1.15);else if(c.terrainStyle==="desert")createHills(c,8,.8);else if(c.terrainStyle==="coastal")createHills(c,3,.63);else if(c.terrainStyle==="forest")createHills(c,8,.82);else if(c.terrainStyle==="rolling")createHills(c,4,.66);
 
-      const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.forEach(l=>landmark(c,l));
+      const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.filter(l=>l.type!=="fishMarket").forEach(l=>landmark(c,l));
     }
     function createStreetlights(c) {
       selectRegion(c.name);
@@ -661,6 +673,7 @@
         for(const land of lands){
           ctx.beginPath();land.outline.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));
           ctx.closePath();ctx.fillStyle="#9ca882";ctx.fill();ctx.strokeStyle="#dfc797";ctx.lineWidth=Math.max(1,8*scale);ctx.stroke();
+          if(land===naral){ctx.fillStyle="#c6ba9c";ctx.fillRect(sx(land.port.x+quay.left),sy(land.port.z+quay.north),(quay.right-quay.left)*scale,(quay.south-quay.north)*scale)}
           if(land.dock){ctx.fillStyle="#ffce73";ctx.fillRect(sx(land.port.x)-3,sy(land.port.z)-3,6,6)}
         }
         const drawSurya=(c,showDistricts)=>{

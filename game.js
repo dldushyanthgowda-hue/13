@@ -46,7 +46,12 @@ function nearVehicleSweep(from,to,x,z,radius){
   const qx=from.x+dx*t,qz=from.z+dz*t;return Math.hypot(x-qx,z-qz)<=radius+Math.hypot(from.halfLength,from.halfWidth)+.18;
 }
 let S={cash:0,owned:[0],best:0};
-try{Object.assign(S,JSON.parse(localStorage.getItem("cars13v14")||"{}"))}catch(e){}
+let showroomStart=true;
+try{
+  const stored=localStorage.getItem("cars13v14");
+  if(stored){Object.assign(S,JSON.parse(stored));showroomStart=S.showroomPending===true}
+}catch(e){}
+if(showroomStart)S.showroomPending=true;
 S.custom=S.custom&&typeof S.custom==="object"?S.custom:{};
 S.owned=[...new Set([0,...(Array.isArray(S.owned)?S.owned:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<CARS.length)])];
 S.discovered=Array.isArray(S.discovered)?S.discovered:[];
@@ -1170,6 +1175,8 @@ function makePlayerAvatar(look={}){
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.72),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity:.48,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
   return{group:root,legs,arms};
 }
+const dealer=buildMainlandShowroom(THREE,sc,CARS,(c,i)=>mk(c.c,{...appearance(i),model:c.visualModel||c.model}),makePlayerAvatar({shirt:0x205b65,trouser:0x293444}));
+let sellerMode=false;
 const playerAvatar=makeAarav(THREE);sc.add(playerAvatar.group);
 const reviewParams=new URLSearchParams(location.search),reviewView=reviewParams.get("view"),reviewCar=reviewParams.has("car")?Number(reviewParams.get("car")):null;
 let garageSection="garage",state="menu",sel=0,distTotal=0,run=0,cd=0,toastT=0,last=0,orbit=({front45:-Math.PI*.75,front:Math.PI,side:-Math.PI/2,rear:0,rear45:-Math.PI/4}[reviewView]??-Math.PI*.72),orbitPitch=reviewView==="top"?1.48:.22,orbitAuto=!reviewView&&!matchMedia("(prefers-reduced-motion: reduce)").matches,curTurn=0,AC,osc,gn,engineFilter;
@@ -1221,6 +1228,7 @@ function vehicleWorldHit(from,to){
     const hit=VehicleCollision.sweptBoxes(from,to,staticBox,staticBox);
     if(hit!==null&&(first===null||hit<first))first=hit;
   };
+  for(const b of dealer.barriers)testBox(b.x,b.z,b.w/2,b.d/2);
   const airport=PLACES.find(p=>p.kind==="airport");
   if(airport){
     const blocks=[[-101,60,101,104],[-147,73,-107,99],[-103,4,-85,58],[-9,4,9,58],[85,4,103,58],[168,60,186,78],[177,-43,251,9]];
@@ -1249,6 +1257,7 @@ function parkedVehicleAt(x,z){
   return Math.abs(lx)<1.42&&Math.abs(lz)<2.45;
 }
 function solidFootAt(x,z,ignorePerson=null){
+  if(dealer.barriers.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3))return true;
   if(WorldManager.solidAt(x,z,.42)||WorldManager.waterAt(x,z)||airportTerminalAt(x,z,.42)||parkingColumnAt(x,z)||parkedVehicleAt(x,z))return true;
   if(PLACES.some(p=>p.kind!=="park"&&Math.abs(x-p.x)<({airport:280,station:16,cafe:8,pub:8,hospital:13,police:13,fire:12,civic:13,hotel:12,school:13,mall:15,market:15,cinema:15,arena:14,harbor:16}[p.kind]||12)+.42&&Math.abs(z-p.z)<({airport:210,station:11,cafe:7,pub:7,hospital:10,police:10,fire:12,civic:10,hotel:11,school:11,mall:10,market:10,cinema:10,arena:14,harbor:8}[p.kind]||10)+.42))return true;
   if(allBlds.some(b=>b.group&&buildingActiveAt(b,x,z)&&buildingHitAt(b,x,z,.42)))return true;
@@ -1296,6 +1305,7 @@ function tryInteract(){
   if(boarding)return;
   if(state!=="play"||!$("mapOv").classList.contains("hide"))return;
   if(P.onFoot){
+    if(dealer.atSeller(P.x,P.z)){openSeller();return}
     if(!P.parked)return;
     const car=P.parked;if(Math.hypot(P.x-car.x,P.z-car.z)>5.2){toast("Your car is "+Math.round(Math.hypot(P.x-car.x,P.z-car.z))+" m away");return}
     if(sel===0||sel===1){
@@ -1322,6 +1332,12 @@ function updateInteractionUI(){
   let hintText,buttonText,disabled;
   if(P.onFoot){const distance=P.parked?Math.hypot(P.x-P.parked.x,P.z-P.parked.z):0,near=(sel===0||sel===1)&&P.parked?nearBoardingDoor(P.parked):distance<=5.2;hintText=near?"WASD walk  |  Shift / JOG  |  Visit nearby landmarks  |  E enter car  |  Drag to look":"WASD walk  |  Shift / JOG  |  Find car: "+Math.round(distance)+" m  |  Explore nearby landmarks  |  Drag to look";buttonText=near?"ENTER CAR":(sel===0||sel===1)?"RIGHT-SIDE ENTRY":"FIND CAR";disabled=!near}
   else{hintText="WASD to drive  |  E to exit at street level when stopped  |  Keep left  |  Drag to look";buttonText="EXIT CAR";disabled=Math.abs(P.v)>1.2||!!P.ramp||P.garageFloor>0}
+  if(P.onFoot&&dealer.inside(P.x,P.z)){
+    hintText="Meera: Welcome! We have sports cars, off-road SUVs and grand tourers. Come over and I’ll show you.";
+    buttonText="BROWSE WITH MEERA";disabled=!dealer.atSeller(P.x,P.z);
+  }else if(P.onFoot&&!P.parked){
+    hintText="Walk through the open entrance at Suryanagar Motors to meet the seller.";buttonText="MEET THE SELLER";disabled=true;
+  }
   const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
   if(hint.textContent!==hintText)hint.textContent=hintText;if(button.textContent!==buttonText)button.textContent=buttonText;button.disabled=disabled;button.setAttribute("aria-label",buttonText.toLowerCase());runButton.classList.toggle("hide",!P.onFoot);
@@ -1493,6 +1509,25 @@ function buySelectedCar(){
   else{S.cash-=c.p;S.owned=[...new Set([...S.owned,sel])];garageMessage=c.n+" bought and added to your garage!";save()}
   drawGarage();
 }
+function openSeller(){
+  returnCar=sel;sellerMode=true;garageSection="garage";garageReturn=false;clearDriveInput();
+  state="menu";document.body.classList.add("ui-open");
+  for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton"])$(id).classList.add("hide");
+  $("garage").classList.remove("hide");drawGarage();
+}
+function leaveSeller(collect){
+  if(collect){
+    if(!S.owned.includes(sel))return;
+    snd();if(AC&&AC.state==="suspended")AC.resume();
+    S.lastCar=sel;S.showroomPending=false;showroomStart=false;save();
+    P.parked={x:dealer.x+8,z:dealer.z-13,y:0,ang:-Math.PI/2,garageFloor:0,ramp:null,turn:0};
+    const spot=doorLanding(P.parked);P.x=spot.x;P.z=spot.z;P.y=0;P.footYaw=P.parked.ang;P.ang=P.footYaw;
+  }else setCar(returnCar);
+  sellerMode=false;P.v=0;clearDriveInput();state="play";document.body.classList.remove("ui-open");
+  $("garage").classList.add("hide");showDriveUI();
+  if(collect)toast(CARS[sel].n+" is ready for collection.");
+}
+$("leaveSeller").onclick=()=>leaveSeller(false);
 function drawGarage(){
   const c=CARS[sel],a=appearance();
   const section=garageReturn?"garage":garageSection;
@@ -1512,6 +1547,12 @@ function drawGarage(){
   if(sel===1)refreshSuvControls();
   $("best").textContent=Math.floor(S.best);$("garageCash").textContent=money(S.cash);
   const own=S.owned.includes(sel);
+  $("sellerCard").hidden=!sellerMode;$("mFree").hidden=sellerMode;
+  $("tabGarage").textContent=sellerMode?"Showroom":"Garage";
+  if(sellerMode){
+    const advice=["The canopy lifts for entry. This lightweight prototype is yours to start with.","The expedition SUV has five opening doors and strong grip off the pavement.","Choose this four-wheel-drive SUV for rough ground and steady handling.","This front-engine GT coupe has strong brakes for fast corners.","The mid-engine supercar combines quick acceleration with a low driving position.","This widebody muscle coupe pairs strong acceleration with a wider stance.","The grand tourer blends high road speed with a four-seat cabin.","This track hypercar has the highest top speed in our collection.","This four-seat performance sedan pairs a roomy cabin with strong acceleration."];
+    $("sellerPitch").textContent=c.n+" — "+advice[sel]+(own?" You can collect it outside.":" The price is "+money(c.p)+".");
+  }
   const speed=Math.round(c.v*3.6),accel=c.a/3.2,handling=c.h/1.64*10,price=money(c.p);
   $("carName").textContent=c.n;$("panelCarName").textContent=c.n;$("carStats").textContent=c.type;
   for(const [id,value,fraction] of [["statSpeed",speed+" km/h",speed/332],["statAccel",accel.toFixed(1)+" / 10",accel/10],["statHandling",handling.toFixed(1)+" / 10",handling/10]]){
@@ -1525,6 +1566,7 @@ function drawGarage(){
     const tab=$(id),current=section===name;tab.className="tab"+(current?" active":"");tab.setAttribute("aria-pressed",String(current));
   }
   $("start").innerHTML=garageReturn?'Return to journey <span aria-hidden="true">→</span>':own?"Start free drive"+' <span aria-hidden="true">→</span>':"Buy this car to drive";
+  if(sellerMode)$("start").textContent=own?"Collect "+c.n:"Buy this car to collect it";
   $("start").disabled=!own&&!garageReturn;
   $("start").title=$("start").disabled?"Buy this car before driving it":"";
   $("paintOptions").innerHTML=PAINTS.map(p=>`<button class="swatch${a.color===p.c?" selected":""}" title="${p.n}" aria-label="${p.n}" aria-pressed="${a.color===p.c}" style="background:#${p.c.toString(16).padStart(6,"0")}" data-color="${p.c}"></button>`).join("");
@@ -1592,11 +1634,12 @@ function selectGarageSection(section){
 }
 $("mFree").onclick=()=>selectGarageSection("drive");
 $("tabGarage").onclick=$("tripGarage").onclick=()=>selectGarageSection("garage");
-function beginWorld(){
+function beginWorld(arriveAtShowroom=false){
   if(!S.owned.includes(sel)){garageMessage="Buy the "+CARS[sel].n+" before driving it.";drawGarage();return}
   clearTrafficContactPairs();
-  snd();if(AC&&AC.state==="suspended")AC.resume();
+  if(arriveAtShowroom!==true){snd();if(AC&&AC.state==="suspended")AC.resume()}
   run=0;distTotal=0;P.x=0;P.z=0;P.y=0;P.garageFloor=0;P.ramp=null;P.ang=WorldManager.initialHeading;P.v=0;P.onFoot=false;P.parked=null;P.footYaw=P.ang;P.walkPhase=0;driveCamOrbit=0;curTurn=0;
+  if(arriveAtShowroom===true){P.x=dealer.x;P.z=dealer.z-14;P.ang=P.footYaw=Math.PI;P.onFoot=true}
   roadbook=null;selectedRoute=null;
   if(S.roadbook?.active)loadRoadbook();
   const city=WorldManager.cityAt(P.x,P.z)||WorldManager.cities[0],cityBuildings=cityBuildingPool(city),needsBuildings=buildingCityId!==city.id||cityBuildings.some(b=>b.cityId!==city.id);
@@ -1623,6 +1666,7 @@ function end(){
   $("over").classList.remove("hide");
 }
 $("start").onclick=()=>{
+  if(sellerMode){leaveSeller(true);return}
   if(S.owned.includes(sel)){S.lastCar=sel;save()}
   if(garageReturn){if(!S.owned.includes(sel)){sel=returnCar;setCar(sel)}garageReturn=false;document.body.classList.remove("ui-open");state="play";$("garage").classList.add("hide");$("miniButton").classList.remove("hide");showDriveUI();drawGarage()}
   else beginWorld();
@@ -1648,8 +1692,8 @@ $("vehicleStage").addEventListener("pointermove",e=>{if(dragX===null)return;orbi
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("vehicleStage").addEventListener(ev,()=>{dragX=null;dragY=null}));
 function loadRoadbook(){
   const land=WorldManager.landAt(P.x,P.z)||WorldManager.lands[0];
-  const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.name+" terminal",city:"Ferries and airlifts"}));
-  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
+  const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.id==="naral"?"Naral Cruise Terminal":l.name+" terminal",city:"Ferries and airlifts"}));
+  if(!roadbook)roadbook=C13Roadbook.create(WorldManager,[...discoverables,...portSites,{id:"showroom",name:"Suryanagar Motors",x:dealer.x,z:dealer.z-14,city:"Suryanagar Mainland"}],(x,z)=>landmarkWallAt(x,z)||airportTerminalAt(x,z,2.8)||parkingColumnAt(x,z),S.roadbook,land);
   return roadbook;
 }
 function saveRoute(){S.roadbook=roadbook.snapshot();save()}
@@ -1690,6 +1734,12 @@ function departureLand(){
   const local=WorldManager.landAt(P.x,P.z);
   return local?.dock?local:WorldManager.lands[0];
 }
+function atBoardingPoint(port){
+  if(Math.hypot(P.x-port.port.x,P.z-port.port.z)<=42)return true;
+  if(port.id!=="naral")return false;
+  const dx=P.x-port.port.x,dz=P.z-port.port.z,q=C13NaralHarbour.quay;
+  return dx>=18&&dx<=q.right&&dz>=q.north&&dz<=q.south;
+}
 function refreshTravel(){
   const port=departureLand(),select=$("travelTo"),prior=select.value;
   select.replaceChildren();
@@ -1697,11 +1747,20 @@ function refreshTravel(){
     const opt=document.createElement("option");opt.value=l.id;opt.textContent=l.name;select.appendChild(opt);
     if(l.id===prior)select.value=prior;
   }
-  const near=Math.hypot(P.x-port.port.x,P.z-port.port.z)<=42;
+  const near=atBoardingPoint(port);
   $("travelStatus").textContent=near?"Board here. Your active vehicle travels with you.":"Depart from "+port.name+" terminal. Stop on the terminal apron to board.";
   $("takeFerry").disabled=$("takeFlight").disabled=!near;
+  updateSailingOptions();
   $("portRoute").hidden=near;
 }
+function updateSailingOptions(){
+  const port=departureLand(),naralRoute=port.id==="naral"||$("travelTo").value==="naral";
+  for(const id of ["takeCruise","takeLaunch"]){
+    $(id).hidden=!naralRoute;$(id).disabled=$("takeFerry").disabled;
+  }
+  $("takeFlight").hidden=naralRoute;
+}
+$("travelTo").onchange=updateSailingOptions;
 $("portRoute").onclick=()=>{
   const id="port-"+departureLand().id;
   if(roadbook.select(id)){saveRoute();setMapOpen(false)}
@@ -1709,14 +1768,17 @@ $("portRoute").onclick=()=>{
 let crossing=null;
 function islandTransfer(service){
   const port=departureLand(),to=WorldManager.lands.find(l=>l.id===$("travelTo").value&&l.dock);
-  if(crossing||state!=="play"||!to||to===port||boarding||Math.hypot(P.x-port.port.x,P.z-port.port.z)>42)return;
+  if(crossing||state!=="play"||!to||to===port||boarding||!atBoardingPoint(port))return;
+  const naralRoute=port.id==="naral"||to.id==="naral";
+  if((service==="Airlift"&&naralRoute)||((service==="Cruise ship"||service==="Passenger launch")&&!naralRoute))return;
   const seaLane=l=>l.id==="metro"?[{x:1480,z:0},{x:1550,z:-390},{x:2290,z:-480},{x:4730,z:-480}]:[{x:4730,z:l.port.z}];
-  const stops=service==="Ferry"?[port.port,...seaLane(port),...seaLane(to).reverse(),to.port]:[port.port,to.port];
+  const stops=service!=="Airlift"?[port.port,...seaLane(port),...seaLane(to).reverse(),to.port]:[port.port,to.port];
   const path=new THREE.CurvePath();
   for(let i=1;i<stops.length;i++)path.add(new THREE.LineCurve(new THREE.Vector2(stops[i-1].x,stops[i-1].z),new THREE.Vector2(stops[i].x,stops[i].z)));
-  crossing={service,to,path,elapsed:0,duration:service==="Ferry"?6:3};
+  crossing={service,to,path,elapsed:0,duration:({"Ferry":6,"Cruise ship":9,"Passenger launch":4,"Airlift":3})[service]};
   regionalMap=true;$("mapScale").disabled=true;$("closeMap").disabled=true;
   $("islandTravel").open=true;$("travelTo").disabled=true;$("takeFerry").disabled=$("takeFlight").disabled=true;
+  $("takeCruise").disabled=$("takeLaunch").disabled=true;
   clearDriveInput();
 }
 function advanceCrossing(dt){
@@ -1734,6 +1796,8 @@ function advanceCrossing(dt){
   WorldManager.activeCity=null;loadRoadbook();setMapOpen(false);
   toast(service+" arrived at "+to.name);
 }
+$("takeCruise").onclick=()=>islandTransfer("Cruise ship");
+$("takeLaunch").onclick=()=>islandTransfer("Passenger launch");
 $("takeFerry").onclick=()=>islandTransfer("Ferry");
 $("takeFlight").onclick=()=>islandTransfer("Airlift");
 function setMapOpen(open){
@@ -2098,7 +2162,9 @@ function world(dt){
   if(!inGarage&&!boarding)P.car.userData.visual.userData.setDoor?.(0);
   if(!inGarage&&P.onFoot&&P.parked){P.car.position.set(P.parked.x,P.parked.y,P.parked.z);P.car.rotation.y=-P.parked.ang;P.car.rotation.z=-(P.parked.turn||0)*.06}
   else P.car.position.set(P.x,P.y,P.z);
-  P.car.visible=true;playerAvatar.group.visible=!inGarage&&(P.onFoot||!!boarding)&&(state==="play"||state==="paused");
+  P.car.visible=inGarage||!P.onFoot||!!P.parked;showroomShadow.visible=P.car.visible;
+  dealer.group.visible=freeWorld&&Math.hypot(P.x-dealer.x,P.z-dealer.z)<620;dealer.roof.visible=!dealer.inside(P.x,P.z);
+  playerAvatar.group.visible=!inGarage&&(P.onFoot||!!boarding)&&(state==="play"||state==="paused");
   if(playerAvatar.group.visible&&!boarding){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
   showroomStage.position.set(P.x,P.y,P.z);showroomLights.position.set(P.x,P.y,P.z);
   const shadowPose=freeWorld&&P.onFoot&&P.parked?P.parked:P;
@@ -2145,5 +2211,8 @@ function frame(t){
     if(state==="play"&&!$("mapOv").classList.contains("hide"))drawMap($("bigmap"),17000,true);
   }
 }
-setCar(Number.isInteger(reviewCar)&&reviewCar>=0&&reviewCar<CARS.length?reviewCar:reviewView?2:S.lastCar);drawGarage();requestAnimationFrame(frame);
+setCar(Number.isInteger(reviewCar)&&reviewCar>=0&&reviewCar<CARS.length?reviewCar:reviewView?2:S.lastCar);drawGarage();
+if(showroomStart&&!reviewView&&reviewCar===null)beginWorld(true);
+else $("garage").classList.remove("hide");
+requestAnimationFrame(frame);
 })();

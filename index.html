@@ -38,7 +38,7 @@
       <details id="islandTravel"><summary>Island transport</summary>
         <p id="travelStatus"></p><label for="travelTo">Destination terminal</label><select id="travelTo"></select>
         <button type="button" id="portRoute">Route to terminal</button>
-        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeFlight">Take airlift</button>
+        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeCruise" hidden>Take cruise ship</button> <button type="button" id="takeLaunch" hidden>Take passenger launch</button> <button type="button" id="takeFlight">Take airlift</button>
       </details>
       <div class="nav-tabs" aria-label="Route type"><button type="button" id="tourTab" aria-pressed="true">Checkpoint drives</button><button type="button" id="placeTab" aria-pressed="false">Destinations</button></div>
       <label for="navChoice" id="navLabel">Choose a drive</label><select id="navChoice"></select>
@@ -51,7 +51,7 @@
 </div></div>
 <div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
 <div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
-<div class="ov garage-screen" id="garage">
+<div class="ov garage-screen hide" id="garage">
   <div id="vehicleStage" class="vehicle-stage" aria-label="Drag to rotate the car">
     <label class="stage-views" for="showroomView"><span>Showroom camera</span>
       <select id="showroomView"><option value="orbit">Auto orbit</option><option value="front">Front</option><option value="front-left">Front left</option><option value="left">Left</option><option value="rear-left">Rear left</option><option value="rear">Rear</option><option value="rear-right">Rear right</option><option value="right">Right</option><option value="front-right">Front right</option><option value="top">Top</option><option value="manual" hidden>Manual orbit</option></select>
@@ -77,6 +77,7 @@
         <dl class="trip-facts"><div><dt>Departure</dt><dd>Suryanagar</dd></div><div><dt>Vehicle</dt><dd id="tripCar"></dd></div><div><dt>Places discovered</dt><dd id="tripPlaces"></dd></div><div><dt>Longest drive</dt><dd id="tripBest"></dd></div></dl>
         <button id="tripGarage" class="btn" type="button">Change vehicle</button>
       </section>
+      <section id="sellerCard" hidden aria-live="polite"><strong>Meera · Sales advisor</strong><p id="sellerPitch"></p><button class="option-chip" id="leaveSeller">Back to showroom floor</button></section>
       <div class="panel-heading"><div><span class="eyebrow">Vehicle setup</span><h2 id="panelCarName">Kestrel R</h2></div><span class="panel-step" id="panelStep"></span></div>
       <dl class="performance" id="panelCarStats"><div><dt>Top speed</dt><dd id="statSpeed"></dd><i></i></div><div><dt>Acceleration</dt><dd id="statAccel"></dd><i></i></div><div><dt>Handling</dt><dd id="statHandling"></dd><i></i></div></dl>
       <div class="custom-section garage-collection"><h3>Car collection</h3>
@@ -142,12 +143,14 @@
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vehicle-system.js"></script>
 <script src="crescent-bay.js"></script>
+<script src="naral-harbour.js"></script>
 <script src="world-system.js"></script>
 <script src="roadbook.js"></script>
 <script src="aravalli.js"></script>
 <script src="kestrel-r.js"></script>
 <script src="aarav-shapes.js"></script>
 <script src="aarav.js"></script>
+<script src="mainland-showroom.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
