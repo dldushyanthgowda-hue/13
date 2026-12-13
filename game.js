@@ -1146,17 +1146,32 @@ function makeCityBus(){
 /* ---------- traffic: left-hand flow, with Mumbai taxis and auto-rickshaws ---------- */
 const TN=14,T=[],TC=[0xf0bf3b,0xe9e7dc,0x286a4e,0xd65b46,0x91a4a8,0x272c30],trafficContactPairs=new Map();let trafficClock=0;
 for(let i=0;i<TN;i++){const variety=i%7,m=variety===0?makeAutoRickshaw():variety===1?makeMumbaiTaxi():variety===2?makeScooter():variety===3?makeCityBus():mk(TC[i%TC.length],{traffic:true});m.visible=false;sc.add(m);T.push({id:i,m,x:0,z:0,ang:0,v:0,nm:0,active:false,retry:0,aiState:"DRIVING",waitingPairs:new Set(),recoveryPair:null,trafficRoute:null})}
+const trafficLanes=C13TrafficLanes.candidates(WorldManager);
 function placeT(t){
-  let lane=null;
-  for(let tries=0;tries<72;tries++){
-    const candidate=WorldManager.trafficLaneNear(P.x,P.z);if(!candidate||!onRoad(candidate.x,candidate.z))continue;
-    if(Math.hypot(candidate.x-P.x,candidate.z-P.z)<34||trafficInParking(candidate.x,candidate.z)||airportTerminalAt(candidate.x,candidate.z,3)||solidBuildingAt(candidate.x,candidate.z))continue;
-    const candidateBody=vehicleBody(t.m,candidate.x,candidate.z,candidate.ang);if(!trafficPoseOnRoad(candidateBody))continue;
-    if(T.some(o=>{if(o===t||!o.active)return false;const otherBody=vehicleBody(o.m,o.x,o.z,o.ang);return VehicleCollision.boxIntersects({...candidateBody,halfLength:candidateBody.halfLength+.65,halfWidth:candidateBody.halfWidth+.45},{...otherBody,halfLength:otherBody.halfLength+.65,halfWidth:otherBody.halfWidth+.45})}))continue;
-    lane=candidate;break;
+  t.active=false;t.m.visible=false;t.retry=1+rnd();t.v=0;
+  const active=T.filter(o=>o.active),used=new Set(active.map(o=>o.lane));
+  const nearby=trafficLanes.filter(l=>l.valid!==false&&Math.hypot(l.x-P.x,l.z-P.z)<430)
+    .sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));
+  let checks=0;
+  for(const lane of nearby){
+    if(!used.has(lane)&&[...used].some(l=>Math.hypot(l.x-lane.x,l.z-lane.z)<l.radius+lane.radius+10))continue;
+    if(lane.valid===undefined){
+      if(checks>=2)continue;
+      checks++;lane.valid=C13TrafficLanes.validate(lane,trafficPoseOnRoad,vehicleWorldHit);
+    }
+    if(!lane.valid)continue;
+    const occupants=active.filter(o=>o.lane===lane);
+    if(occupants.length>=4)continue;
+    const start=rnd()*lane.length;
+    for(let k=0;k<16;k++){
+      const progress=(start+lane.length*k/16)%lane.length,p=lane.pose(progress);
+      if(Math.hypot(p.x-P.x,p.z-P.z)<32||P.parked&&Math.hypot(p.x-P.parked.x,p.z-P.parked.z)<12)continue;
+      if(occupants.some(o=>Math.min(Math.abs(progress-o.progress),lane.length-Math.abs(progress-o.progress))<28||Math.hypot(p.x-o.x,p.z-o.z)<10))continue;
+      Object.assign(t,{lane,progress,x:p.x,z:p.z,ang:p.angle,cruiseV:9,v:9,nm:0,active:true,retry:0});
+      t.m.visible=state==="play"||state==="paused";return true;
+    }
   }
-  if(!lane){t.active=false;t.m.visible=false;t.retry=1.25;t.v=0;t.trafficRoute=null;return false}
-  t.x=lane.x;t.z=lane.z;t.ang=lane.ang;t.trafficRoute=lane.route||null;const range=t.m.userData.trafficSpeed||[9,17];t.cruiseV=range[0]+rnd()*(range[1]-range[0])+(t.m.userData.trafficKind==="bus"?0:.35);t.v=t.cruiseV;t.nm=0;t.active=true;t.retry=0;t.m.visible=state==="play"||state==="paused";return true;
+  return false;
 }
 
 /* ---------- player ---------- */
@@ -1390,17 +1405,16 @@ function streamCityBuildings(city,budget=4){
   if(buildingQueueIndex>=buildingQueue.length){buildingQueue=[];buildingQueueIndex=0}
 }
 function updateTrafficFollowing(t,dt){
-  const forwardX=Math.sin(t.ang),forwardZ=-Math.cos(t.ang),sideX=Math.cos(t.ang),sideZ=Math.sin(t.ang);
-  let target=t.cruiseV??t.v;
+  let target=t.cruiseV,safeTravel=Infinity;
   for(const other of T){
-    if(other===t||!other.active||Math.cos(t.ang-other.ang)<.75)continue;
-    const dx=other.x-t.x,dz=other.z-t.z,gap=dx*forwardX+dz*forwardZ,lateral=Math.abs(dx*sideX+dz*sideZ);
-    const width=(t.m.userData.trafficWidth||2.4)/2+(other.m.userData.trafficWidth||2.4)/2+1.5;
-    if(gap<=0||lateral>width)continue;
-    const clearance=((t.m.userData.trafficLength||4.4)+(other.m.userData.trafficLength||4.4))/2+2.5;
-    target=Math.min(target,other.v+Math.max(0,gap-clearance)*.72);
+    if(other===t||!other.active||other.lane!==t.lane)continue;
+    const headway=(other.progress-t.progress+t.lane.length)%t.lane.length;
+    const room=headway-(vehicleBody(t.m).halfLength+vehicleBody(other.m).halfLength+6);
+    safeTravel=Math.min(safeTravel,Math.max(0,room));
+    target=Math.min(target,Math.max(0,room/1.4));
   }
-  t.v+=clamp(target-t.v,-18*dt,6*dt);
+  t.v=Math.min(safeTravel/dt,t.v+clamp(target-t.v,-18*dt,4*dt));
+
 }
 function updateParkingDrive(oldX,oldZ,nextX,nextZ,dx){
   const airport=PLACES.find(p=>p.kind==="airport"),old=localParking(oldX,oldZ),q=localParking(nextX,nextZ),insideOld=inParking(oldX,oldZ),insideNew=inParking(nextX,nextZ),gate=Math.abs(q.x)<PARKING.rampWidth+2;
@@ -2062,7 +2076,7 @@ function updateTrafficContactStates(dt){
   for(const pair of trafficContactPairs.values()){
     const a=trafficBodyFor(pair.a),b=trafficBodyFor(pair.b);if(!a||!b){releaseTrafficPair(pair);continue}
     const touching=VehicleCollision.boxIntersects(a,b);if(touching){pair.lastTouch=trafficClock;pair.clearTime=0}
-    if(pair.kind==="traffic"&&!pair.recoveryId&&trafficClock-pair.since>.8){
+    if(pair.kind==="traffic"&&pair.recoveryId===null&&trafficClock-pair.since>.8){
       const id=pair.yieldingIds[0],t=T[id];if(t){const other=trafficBodyFor(trafficPairTargetId(pair,id)),axes=VehicleCollision.axes(t.ang),toward=other?(other.x-t.x)*axes.forward[0]+(other.z-t.z)*axes.forward[1]:0;pair.recoveryId=id;pair.recoverySign=toward>=0?-1:1;if(!t.recoveryPair||!trafficContactPairs.has(t.recoveryPair))t.recoveryPair=pair.key}
     }
     if(!touching){const targetClear=pair.yieldingIds.every(id=>{const t=T[id];return !t||trafficPairTargetClear(t,pair)}),pathClear=targetClear&&pair.yieldingIds.every(id=>{const t=T[id];return !t||trafficForwardClear(t)});
@@ -2099,17 +2113,19 @@ function updateTrafficPhysics(dt,playerStart){
   updateTrafficContactStates(dt);
   const movers=[];
   T.forEach(t=>{
+    if(t.active&&!t.waitingPairs.size&&Math.hypot(t.x-P.x,t.z-P.z)>590){t.active=false;t.retry=0;t.m.visible=false}
     if(!t.active){t.retry-=dt;if(t.retry<=0)placeT(t);return}
     const from=vehicleBody(t.m,t.x,t.z,t.ang),pair=trafficRecoveryFor(t);
     if(pair){const to=trafficRecoveryMove(t,pair,dt);movers.push({t,from,to,teleported:false,recovering:true});return}
     if(t.waitingPairs.size){t.v=0;movers.push({t,from,to:from,teleported:false,waiting:true});return}
     updateTrafficFollowing(t,dt);
-    const city=WorldManager.cityAt(t.x,t.z),path=city?.layout&&t.trafficRoute?WorldManager.advanceTraffic(t.x,t.z,t.trafficRoute,t.v*dt):null,tx=path?.x??(t.x+Math.sin(t.ang)*t.v*dt),tz=path?.z??(t.z-Math.cos(t.ang)*t.v*dt),nextAngle=path?.ang??t.ang,desired=vehicleBody(t.m,tx,tz,nextAngle);
+    const distance=t.v*dt,path=t.lane.pose(t.progress+distance);
+    const desired=vehicleBody(t.m,path.x,path.z,path.angle);
     const roadFraction=trafficRoadFraction(from,desired);
     if(roadFraction<1){const travel=vehiclePathLength(from,desired),safeT=Math.max(0,roadFraction-Math.min(roadFraction,.025/Math.max(travel,.025)));t.v=0;movers.push({t,from,to:VehicleCollision.poseAt(from,desired,safeT),teleported:false,roadBlocked:true,routeState:null});return}
     const wallHit=vehicleWorldHit(from,desired);
     if(wallHit!==null){t.v=0;movers.push({t,from,to:safeImpactPose(from,desired,wallHit),teleported:false,worldBlocked:true,routeState:null});return}
-    movers.push({t,from,to:desired,teleported:false,routeState:path?.route||null,routeTarget:path?{x:path.x,z:path.z}:null});
+    movers.push({t,from,to:desired,desired,distance,teleported:false});
   });
   for(let pass=0;pass<2;pass++)for(let i=0;i<movers.length;i++)for(let j=i+1;j<movers.length;j++){
     const a=movers[i],b=movers[j];if(a.teleported||b.teleported)continue;
@@ -2143,9 +2159,11 @@ function updateTrafficPhysics(dt,playerStart){
   }
   for(const mover of movers){
     const {t,from,to}=mover;t.x=to.x;t.z=to.z;t.ang=to.angle;
-    if(mover.routeState&&mover.routeTarget&&Math.hypot(to.x-mover.routeTarget.x,to.z-mover.routeTarget.z)<1.4)t.trafficRoute=mover.routeState;
-    else if(WorldManager.cityAt(to.x,to.z)?.layout)t.trafficRoute=WorldManager.rebindTrafficPath(to.x,to.z,to.angle);
-    else t.trafficRoute=null;
+    if(mover.distance>0){
+      const requested=Math.hypot(mover.desired.x-from.x,mover.desired.z-from.z);
+      const fraction=requested>0?Math.min(1,Math.hypot(to.x-from.x,to.z-from.z)/requested):0;
+      t.progress=(t.progress+mover.distance*fraction)%t.lane.length;
+    }
     const axes=VehicleCollision.axes(t.ang),signedTravel=(to.x-from.x)*axes.forward[0]+(to.z-from.z)*axes.forward[1];
     (t.m.userData.wheels||[]).forEach(w=>{w.spin.rotation.x+=signedTravel/w.radius});
     if(!playerImpact&&!P.onFoot&&P.v>t.v+2&&!t.nm&&Math.hypot(P.x-t.x,P.z-t.z)<5.8
