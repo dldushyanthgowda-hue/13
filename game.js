@@ -1353,9 +1353,11 @@ function updateInteractionUI(){
   if(hint.textContent!==hintText)hint.textContent=hintText;if(button.textContent!==buttonText)button.textContent=buttonText;button.disabled=disabled;button.setAttribute("aria-label",buttonText.toLowerCase());runButton.classList.toggle("hide",!P.onFoot);
 }
 const pedestrians=[];
-const makeStreetPerson=createStreetPeople(THREE,playerAvatar);
-const crowdClothes=[0x2d7f78,0xb9573f,0x355b87,0x9b713c,0x76558e,0x3f7851,0xd0a13c,0x9a5360,0x547f91,0x76784e];
-for(let i=0;i<10;i++){const look={shirt:crowdClothes[i],trouser:i%3===0?0x433a34:0x303d50,skin:[0x925c40,0xa86f4d,0x754a35,0xb17a55][i%4],sash:crowdClothes[(i+3)%crowdClothes.length]},figure=makeStreetPerson(i,look);figure.group.visible=false;sc.add(figure.group);pedestrians.push({...figure,active:false,x:0,z:0,axis:"z",dir:1,speed:1,city:"",min:0,max:0,phase:0})}
+const makeStreetPerson=createStreetPeople(THREE);
+for(let i=0;i<10;i++){
+  const figure=makeStreetPerson(i);figure.group.visible=false;sc.add(figure.group);
+  pedestrians.push({...figure,active:false,x:0,z:0,dir:1,speed:1,city:"",min:0,max:0,phase:0});
+}
 function placePedestrian(person,city){
   person.active=false;person.group.visible=false;person.dodge=null;person.group.rotation.z=0;
   const neighborhood=city?.id||"home";

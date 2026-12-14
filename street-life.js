@@ -50,47 +50,33 @@ function makeStreetBicycle(T){
   Object.assign(bike.userData,{wheels,trafficKind:"bicycle",collisionHalfWidth:.36,collisionHalfLength:1.13});return bike;
 }
 /* Batch the detailed character surfaces into one mesh per animated joint. */
-function createStreetPeople(T,template){
-  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  const baseColors=new Map(aaravPalette.map(([name,hex])=>[name,parseInt(hex,16)]));
-  function bakeJoint(joint,cap){
-    const positions=[],normals=[],indices=[],ranges=[];
+function createStreetPeople(T){
+  const cache=new Map(),material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  function bake(joint){
+    const positions=[],normals=[],colors=[],indices=[];
     for(const part of joint.children){
-      if(!part.isMesh||(!cap&&/Cap |cap brim|Crown/.test(part.name)))continue;
-      const geometry=part.geometry,pos=geometry.attributes.position,normal=geometry.attributes.normal,start=positions.length/3;
+      if(!part.isMesh)continue;
+      const g=part.geometry,pos=g.attributes.position,n=g.attributes.normal,start=positions.length/3;
       for(let i=0;i<pos.count;i++){
         positions.push(pos.getX(i)+part.position.x,pos.getY(i)+part.position.y,pos.getZ(i)+part.position.z);
-        normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+        normals.push(n.getX(i),n.getY(i),n.getZ(i));colors.push(part.material.color.r,part.material.color.g,part.material.color.b);
       }
-      if(geometry.index){for(const index of geometry.index.array)indices.push(start+index)}
+      if(g.index)for(const i of g.index.array)indices.push(start+i);
       else for(let i=0;i<pos.count;i++)indices.push(start+i);
-      ranges.push({name:part.material.name,start,count:pos.count});
     }
-    const geometry=new T.BufferGeometry();
-    geometry.setIndex(indices);geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
-    geometry.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
-    return {geometry,ranges};
+    const geometry=new T.BufferGeometry();geometry.setIndex(indices);
+    for(const [key,array] of [["position",positions],["normal",normals],["color",colors]])geometry.setAttribute(key,new T.Float32BufferAttribute(array,3));
+    return new T.Mesh(geometry,material);
   }
-  const bodies=[bakeJoint(template.group,false),bakeJoint(template.group,true)];
-  const limbs=[...template.legs,...template.arms].map(joint=>bakeJoint(joint,true));
-  return function build(index,look){
-    const colors=new Map(baseColors);
-    for(const [name,value] of [["Warm umber",look.skin],["Petrol twill",look.shirt],["Topstitch",look.shirt],["Indigo denim",look.trouser],["Moss cotton cap",look.sash],["Espresso hair",[0x24201c,0x453529,0x6d6660][index%3]]])colors.set(name,value);
-    function mesh({geometry,ranges}){
-      const geo=new T.BufferGeometry(),rgb=new Float32Array(geometry.attributes.position.count*3);
-      geo.setIndex(geometry.index);geo.setAttribute("position",geometry.attributes.position);geo.setAttribute("normal",geometry.attributes.normal);
-      for(const range of ranges){
-        const color=new T.Color(colors.get(range.name));
-        for(let i=range.start;i<range.start+range.count;i++)color.toArray(rgb,i*3);
-      }
-      geo.setAttribute("color",new T.BufferAttribute(rgb,3));return new T.Mesh(geo,material);
+  return function build(index){
+    const p=streetResidents[index%streetResidents.length];
+    if(!cache.has(p)){
+      const rig=makeResident(T,p),group=new T.Group();group.name=p.name;group.add(bake(rig.group));
+      for(const bone of [...rig.legs,...rig.arms]){const joint=new T.Group();joint.position.copy(bone.position);joint.add(bake(bone));group.add(joint)}
+      const bounds=new T.Box3().setFromObject(group),scale=p.height/(bounds.max.y-bounds.min.y);
+      for(const child of group.children)child.position.y-=bounds.min.y;
+      group.scale.set(scale*p.build,scale,scale);cache.set(p,group);
     }
-    const group=new T.Group();group.add(mesh(bodies[index%3===0?1:0]));
-    const joints=limbs.map((limb,i)=>{
-      const joint=new T.Group();joint.position.copy((i<2?template.legs:template.arms)[i%2].position);
-      joint.add(mesh(limb));group.add(joint);return joint;
-    });
-    const height=[.94,1,1.06,.98,1.03][index%5],width=[1.08,.94,1,1.13][index%4];
-    group.scale.set(width,height,width);return {group,legs:joints.slice(0,2),arms:joints.slice(2)};
+    const group=cache.get(p).clone();return {group,legs:group.children.slice(1,3),arms:group.children.slice(3,5)};
   };
 }
