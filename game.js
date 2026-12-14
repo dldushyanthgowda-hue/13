@@ -9,7 +9,8 @@ const CARS=[
   {n:"C13 Sunburst ZR",type:"Widebody muscle coupe",c:0xf4b72e,v:74,a:28,p:10600,h:1.37,brakes:46,looseGrip:0.55,model:"sunburst",bodyType:"muscle",scale:[1.12,1.02,1],frontWidth:1.12,hoodHeight:1.06,wheelRadius:.425,wheelTrack:1.03,wheelBase:1.58,wheelStyle:"five",wheelColor:0x535965,tireWidth:.43,tireProfile:.28,brakeColor:0xd35428,paintFinish:"gloss",lightStyle:"stacked",tailStyle:"fullwidth",grilleStyle:"open",interiorColor:0x403a31,seatCount:4,spoiler:false,wingWidth:1.8,stripe:0x171a1e,hoodVents:true},
   {n:"C13 Violet R",type:"Luxury grand tourer",c:0x782e86,v:80,a:26,p:13200,h:1.45,brakes:47,looseGrip:0.55,model:"violet",scale:[1.04,1.06,1.04],frontWidth:.98,hoodHeight:1.04,wheelRadius:.405,wheelTrack:.99,wheelBase:1.52,wheelStyle:"multi",wheelColor:0xd5c6ad,tireWidth:.38,tireProfile:.22,brakeColor:0xd3a33b,paintFinish:"pearl",lightStyle:"quad",tailStyle:"sweep",grilleStyle:"crest",interiorColor:0x35282c,seatCount:4,spoiler:false,quadLights:true},
   {n:"C13 Obsidian X",type:"Track hypercar",c:0x253239,v:92,a:32,p:16000,h:1.64,brakes:55,looseGrip:0.5,model:"obsidian",scale:[1.03,.91,1.08],frontWidth:.84,hoodHeight:.94,wheelRadius:.425,wheelTrack:1.01,wheelBase:1.43,wheelStyle:"forgedY",wheelColor:0xae9576,tireWidth:.42,tireProfile:.18,brakeColor:0xff6428,paintFinish:"matte",lightStyle:"laser",tailStyle:"segmented",grilleStyle:"split",interiorColor:0x363a3c,seatCount:2,spoiler:true,wingWidth:1.58,scoop:true},
-  {n:"VORTEX S9",type:"Luxury performance sedan",c:0xc2d5de,v:78,a:25,accel:8.5,p:150000,h:1.34,handling:8,brakes:48,looseGrip:0.65,model:"vortex",bodyType:"sedan",scale:[1.04,1.02,1.04],frontWidth:1.1,hoodHeight:1.02,wheelRadius:.4,wheelTrack:.97,wheelBase:1.52,wheelStyle:"turbine",wheelColor:0x465460,tireWidth:.37,tireProfile:.23,brakeColor:0xc43039,paintFinish:"metallic",lightStyle:"blade",tailStyle:"bar",grilleStyle:"upright",interiorColor:0x292c2f,seatCount:5,spoiler:false,grille:true}
+  {n:"VORTEX S9",type:"Luxury performance sedan",c:0xc2d5de,v:78,a:25,accel:8.5,p:150000,h:1.34,handling:8,brakes:48,looseGrip:0.65,model:"vortex",bodyType:"sedan",scale:[1.04,1.02,1.04],frontWidth:1.1,hoodHeight:1.02,wheelRadius:.4,wheelTrack:.97,wheelBase:1.52,wheelStyle:"turbine",wheelColor:0x465460,tireWidth:.37,tireProfile:.23,brakeColor:0xc43039,paintFinish:"metallic",lightStyle:"blade",tailStyle:"bar",grilleStyle:"upright",interiorColor:0x292c2f,seatCount:5,spoiler:false,grille:true},
+  {n:"C13 M4 GT",type:"M4-inspired performance coupe",c:0x236f70,v:79,a:27,p:18000,h:1.48,brakes:50,looseGrip:.54,model:"m4gt",bodyType:"coupe",scale:[1,1,1],wheelRadius:.415,wheelTrack:1,wheelBase:1.46,wheelStyle:"split5",wheelColor:0x30363c,tireWidth:.38,tireProfile:.22,brakeColor:0x3979c8,paintFinish:"metallic",lightStyle:"blade",tailStyle:"blade",grilleStyle:"kidney",interiorColor:0x20242a,seatCount:4,spoiler:false}
 ]
 const PAINTS=[{n:"Gloss black",c:0x11151b},{n:"Pearl white",c:0xe9edf0},{n:"Metallic silver",c:0xb8c1ca},{n:"Deep red",c:0x8e1827},{n:"Racing blue",c:0x1266b0},{n:"Dark green",c:0x174c3c},{n:"Yellow",c:0xe3b72f},{n:"Orange",c:0xe96e27},{n:"Purple",c:0x71408f},{n:"Violet",c:0x48206d},{n:"Matte grey",c:0x545b61}];
 const PAINT_FINISHES=[{id:"gloss",n:"Gloss"},{id:"metallic",n:"Metallic"},{id:"pearl",n:"Pearl"},{id:"matte",n:"Matte"}];
@@ -17,7 +18,7 @@ const WHEEL_COLORS=[{n:"Silver",c:0xb8c3ce},{n:"Graphite",c:0x343a40},{n:"Black"
 const KESTREL_STRIPES=[{id:"none",n:"Clean"},{id:"racing",n:"Ivory nose stripe"}];
 const GLASS_TINTS=[{v:.76,n:"Light"},{v:.52,n:"Factory"},{v:.38,n:"Privacy"},{v:.24,n:"Dark"}];
 const INTERIOR_COLORS=[{n:"Charcoal",c:0x25292d},{n:"Black",c:0x151719},{n:"Tan",c:0x72563d},{n:"Ivory",c:0xc4bba5},{n:"Burgundy",c:0x48242a}];
-const EXHAUST_LAYOUTS=["twin","center","none","quad","center","quad","twin","center","twin"];
+const EXHAUST_LAYOUTS=["twin","center","none","quad","center","quad","twin","center","twin","quad"];
 CARS.forEach((c,i)=>{
   c.id=c.model;c.name=c.n;c.category=c.type;c.price=c.p;c.bodyColor=c.c;c.paintType=c.paintFinish;c.asset=null;
   c.performanceStats={topSpeed:c.v,acceleration:c.a,handling:c.h};c.exhaustLayout=EXHAUST_LAYOUTS[i];
@@ -124,6 +125,7 @@ function mk(col,opts={}){
   const tireId=opts.tire||"street",V=THREE.Vector3;
   // A lofted, tapered shell gives the hood and haunches real volume instead of a box silhouette.
   const bodyProfiles={
+    m4gt:[[-2.18,.48,.66],[-2.08,.70,.73],[-1.9,.83,.81],[-1.68,.91,.87],[-1.42,.96,.91],[-1.12,.97,.94],[-.72,.96,.96],[-.3,.96,.97],[.25,.97,.97],[.72,.98,.96],[1.08,.98,.94],[1.38,.96,.91],[1.66,.91,.87],[1.92,.79,.81],[2.1,.62,.73],[2.18,.44,.65]],
     sedan:[[-2.18,.42,.58],[-2.08,.66,.68],[-1.9,.79,.78],[-1.68,.86,.86],[-1.42,.9,.91],[-1.12,.92,.94],[-.72,.93,.96],[-.3,.93,.97],[.25,.94,.98],[.72,.95,.98],[1.08,.94,.98],[1.38,.92,.97],[1.66,.87,.95],[1.92,.76,.89],[2.1,.59,.8],[2.18,.39,.68]],
     vortex:[[-2.18,.43,.58],[-2.1,.64,.66],[-1.91,.8,.76],[-1.68,.88,.84],[-1.42,.93,.9],[-1.12,.95,.94],[-.72,.96,.96],[-.3,.97,.98],[.25,.98,.99],[.72,.98,.99],[1.08,.97,.97],[1.38,.94,.94],[1.66,.89,.91],[1.92,.78,.86],[2.1,.6,.78],[2.18,.4,.68]],
     suv:[[-2.2,.42,.64],[-2.08,.68,.78],[-1.9,.82,.9],[-1.65,.91,1.02],[-1.35,.96,1.11],[-.9,.99,1.17],[-.3,1,1.2],[.35,1,1.21],[.9,.99,1.2],[1.35,.96,1.17],[1.68,.9,1.1],[1.94,.77,1],[2.12,.58,.86],[2.2,.39,.76]],
@@ -356,6 +358,7 @@ function mk(col,opts={}){
     // Shared sculpted chassis, with independent silhouettes and cabins for every road car.
     loft(bodyShape,paint,true);
     const cabinProfiles={
+      m4gt:[[-1.40,.65,.89,.34,1.06],[-1.14,.75,.94,.57,1.30],[-.75,.75,.97,.66,1.48],[-.12,.74,.98,.67,1.50],[.55,.75,.97,.65,1.46],[.95,.76,.93,.59,1.32],[1.42,.69,.87,.37,1.04]],
       rosso:[[-1.56,.64,.88,.33,1.40],[-1.29,.76,.94,.57,1.62],[-.92,.79,1.02,.68,1.73],[-.28,.79,1.02,.69,1.74],[.58,.77,1,.68,1.73],[1,.75,.96,.63,1.64],[1.46,.67,.88,.4,1.41]],
       verde:[[-1.30,.62,.74,.35,.98],[-1.02,.70,.79,.55,1.19],[-.66,.67,.81,.59,1.34],[.05,.66,.81,.59,1.35],[.51,.71,.80,.61,1.28],[.94,.75,.77,.50,1.08],[1.22,.68,.75,.33,.96]],
       pearl:[[-1.35,.67,.77,.36,.96],[-1.08,.74,.82,.58,1.25],[-.69,.70,.85,.64,1.46],[.17,.69,.84,.65,1.47],[.66,.74,.82,.62,1.34],[1.05,.77,.78,.50,1.08],[1.32,.68,.76,.34,.95]],
@@ -500,7 +503,7 @@ function mk(col,opts={}){
       }
       const grilleStyle=carStyle.grilleStyle||"mesh",grilleMat=new THREE.MeshStandardMaterial({color:0x0a0e12,metalness:.42,roughness:.34});
       const grilleW=Math.min(grilleStyle==="open"?1.32:grilleStyle==="upright"?.72:1.04,frontWidth*(grilleStyle==="open"?1.66:1.42));
-      const grilleH=grilleStyle==="upright"?.24:grilleStyle==="open"?.23:.19,grilleY=.47;
+      const grilleH=grilleStyle==="kidney"?.44:grilleStyle==="upright"?.24:grilleStyle==="open"?.23:.19,grilleY=grilleStyle==="kidney"?.52:.47;
       const grilleShape=(w,h)=>{
         if(grilleStyle==="crest"){
           const s=new THREE.Shape();s.moveTo(-w*.34,h*.48);s.quadraticCurveTo(0,h*.64,w*.34,h*.48);s.lineTo(w*.43,-h*.08);s.quadraticCurveTo(0,-h*.62,-w*.43,-h*.08);s.closePath();return s;
@@ -510,15 +513,15 @@ function mk(col,opts={}){
         }
         return roundedRect(w,h,Math.min(w,h)*(grilleStyle==="upright"?.12:.24));
       };
-      const grilleCells=grilleStyle==="split"?[-1,1]:[0];
+      const grilleCells=(grilleStyle==="split"||grilleStyle==="kidney")?[-1,1]:[0];
       for(const side of grilleCells){
-        const cellW=grilleStyle==="split"?grilleW*.43:grilleW,cx=grilleStyle==="split"?side*grilleW*.265:0;
+        const isSplit=grilleStyle==="split"||grilleStyle==="kidney",cellW=isSplit?grilleW*.43:grilleW,cx=isSplit?side*grilleW*.265:0;
         addFace(roundedRect(cellW+.075,grilleH+.055,.055),trim,cx,grilleY,-2.205);
         addFace(grilleShape(cellW,grilleH),grilleMat,cx,grilleY,-2.221);
-        const bars=grilleStyle==="upright"?7:grilleStyle==="mesh"?5:grilleStyle==="crest"?4:3;
+        const bars=grilleStyle==="kidney"?6:grilleStyle==="upright"?7:grilleStyle==="mesh"?5:grilleStyle==="crest"?4:3;
         for(let i=0;i<bars;i++){
           const y=grilleY-grilleH*.34+i*grilleH*.68/Math.max(1,bars-1),w=cellW*.78;
-          curveTube([[cx-w/2,y,-2.229],[cx-w*.2,y+.004,-2.233],[cx+w*.2,y+.004,-2.233],[cx+w/2,y,-2.229]],grilleStyle==="open"?.012:.007,grilleStyle==="open"?trim:chrome);
+          curveTube([[cx-w/2,y,-2.229],[cx-w*.2,y+.004,-2.233],[cx+w*.2,y+.004,-2.233],[cx+w/2,y,-2.229]],grilleStyle==="open"?.012:.007,grilleStyle==="open"||grilleStyle==="kidney"?trim:chrome);
         }
       }
       if(grilleStyle==="open")for(const side of [-1,1]){
@@ -1454,6 +1457,7 @@ function initializeStreetVehicles(){
   const scooter=makeScooter();
   add(scooter,home.x-7,home.z-11,0);
   add(catalogVehicle(1),home.x-10,home.z-17,0);
+  add(catalogVehicle(CARS.findIndex(car=>car.model==="m4gt")),home.x-4,home.z-18,0);
   for(const land of WorldManager.lands.filter(l=>l.dock)){
     const p=land.port;
     add(makeStreetBicycle(THREE),p.x+5,p.z+5,0);

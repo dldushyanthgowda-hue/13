@@ -63,3 +63,6 @@ your `Cars-13` repo with the project files and the complete `vendor` folder
 The Kestrel R is available from the first drive. In the garage, preview its front-hinged canopy and change the paint, finish, nose stripe and wheel color. Stop on clear ground in free drive and use E or **Exit car** to climb out. Walk to the right side of the cockpit and use E or **Enter car** to get back in.
 
 The playable character wears a utility jacket and uses Microsoft Rocketbox Male_Adult_05, with idle, walk and run animation clips from the [Pagesmith conversion](https://huggingface.co/datasets/ENLYAS/pagesmith-assets). The game bundles the model for local and online play. [Original library](https://github.com/microsoft/Microsoft-Rocketbox) · [MIT license](characters/LICENSE.txt).
+
+## C13 M4 GT
+The C13 M4 GT is an M4-inspired performance coupe with a tall twin grille, coupe roofline and quad exhausts. Find it parked outside your home and press E to drive it.
