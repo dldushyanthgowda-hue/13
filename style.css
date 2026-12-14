@@ -199,3 +199,5 @@ body.ui-open #cameraButton,body:has(#mapOv:not(.hide)) #cameraButton {display:no
   #mapOv .nav-chart {width:min(100%,62dvh)}
   .loading-orbit {display:none}
 }
+
+#streetCaption{position:fixed;z-index:12;left:50%;top:23%;transform:translateX(-50%);max-width:75vw;width:max-content;padding:.46em .85em;border-radius:.4em;background:#162026ed;color:white;text-align:center;font:600 clamp(12px,2.4vh,17px)/1.35 system-ui;pointer-events:none}

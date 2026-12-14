@@ -233,8 +233,23 @@
     function pedestrianLaneNear(x,z){
       const c=cityAt(x,z);if(!c?.layout)return null;
       const candidates=roadSegmentsNear(c,x,z,260).map(segment=>({segment,near:distanceToSegment(x,z,segment.a,segment.b)})).filter(v=>v.near.distance<230&&v.segment.road.sidewalk>=1.2&&Math.hypot(v.segment.b.x-v.segment.a.x,v.segment.b.z-v.segment.a.z)>8);
-      if(!candidates.length)return null;candidates.sort((a,b)=>a.near.distance-b.near.distance);const chosen=candidates[Math.floor(Math.random()*Math.min(20,candidates.length))],s=chosen.segment,p=chosen.near,tanLen=Math.hypot(s.b.x-s.a.x,s.b.z-s.a.z)||1,tx=(s.b.x-s.a.x)/tanLen,tz=(s.b.z-s.a.z)/tanLen,side=Math.random()<.5?-1:1,nx=-tz*side,nz=tx*side,offset=s.width/2+s.road.sidewalk*.5,px=p.x+nx*offset,pz=p.z+nz*offset,axis=Math.abs(tx)>=Math.abs(tz)?"x":"z",min=axis==="x"?Math.min(s.a.x,s.b.x)+2:Math.min(s.a.z,s.b.z)+2,max=axis==="x"?Math.max(s.a.x,s.b.x)-2:Math.max(s.a.z,s.b.z)-2;
-      if(max-min<4||waterAtPoint(px,pz))return null;return{x:px,z:pz,axis,min,max};
+      if(!candidates.length)return null;
+      candidates.sort((a,b)=>a.near.distance-b.near.distance);
+      const s=candidates[Math.floor(Math.random()*Math.min(20,candidates.length))].segment;
+      const length=Math.hypot(s.b.x-s.a.x,s.b.z-s.a.z),tx=(s.b.x-s.a.x)/length,tz=(s.b.z-s.a.z)/length;
+      const offset=(Math.random()<.5?-1:1)*(s.width+s.road.sidewalk)/2;
+      const progress=2+Math.random()*(length-4);
+      const px=s.a.x+tx*progress-tz*offset,pz=s.a.z+tz*progress+tx*offset;
+      return sidewalkAt(px,pz)?{x:px,z:pz,tx,tz,progress,min:2,max:length-2}:null;
+    }
+    function sidewalkAt(x,z){
+      const city=cityAt(x,z);
+      if(!city)return false;
+      if(city.layout)return roadSegmentsNear(city,x,z).some(s=>
+        distanceToSegment(x,z,s.a,s.b).distance<=s.width/2+s.road.sidewalk)&&!onRoad(x,z)&&!waterAtPoint(x,z);
+      const block=city.blockSize,dx=x-city.x,dz=z-city.z;
+      const edge=Math.min(Math.abs(dx-Math.round(dx/block)*block),Math.abs(dz-Math.round(dz/block)*block));
+      return edge>city.roadWidth/2&&edge<=city.roadWidth/2+Math.min(15*block/256,city.roadWidth*.42)&&!onRoad(x,z)&&!waterAtPoint(x,z);
     }
     function nearestSegment(x,z) {
       let best=null;
@@ -314,7 +329,7 @@
       ctx.fillStyle="#e4bd53";ctx.fillRect(.5,0,1.1,256);ctx.fillRect(254.4,0,1.1,256);ctx.fillRect(0,.5,256,1.1);ctx.fillRect(0,254.4,256,1.1);
       ctx.setLineDash([7,8]);ctx.strokeStyle="#eee7d8";ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(0,road*.25);ctx.lineTo(256,road*.25);ctx.moveTo(0,256-road*.25);ctx.lineTo(256,256-road*.25);ctx.moveTo(road*.25,0);ctx.lineTo(road*.25,256);ctx.moveTo(256-road*.25,0);ctx.lineTo(256-road*.25,256);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle="rgba(247,239,220,.9)";for(let i=0;i<7;i++){const k=4+i*4,bar=2.2;ctx.fillRect(road*.04,k,road*.42,bar);ctx.fillRect(256-road*.46,k,road*.42,bar);ctx.fillRect(k,road*.04,bar,road*.42);ctx.fillRect(k,256-road*.46,bar,road*.42)}
-      const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(c.size/c.blockSize,c.size/c.blockSize);texture.anisotropy=2;return texture;
+      const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(c.size/c.blockSize,c.size/c.blockSize);texture.offset.set(.5*(Math.round(c.size/c.blockSize)%2),.5*(Math.round(c.size/c.blockSize)%2));texture.anisotropy=2;return texture;
     }
     function createCityGround(c) {
       const m=new THREE.Mesh(new THREE.PlaneGeometry(c.size,c.size),new THREE.MeshLambertMaterial({map:cityTexture(c)}));m.rotation.x=-Math.PI/2;m.position.set(c.x,-.008,c.z);m.name=c.name+" road grid";region.add(m);
@@ -625,7 +640,7 @@
       districtAt(x,z){return districtAt(cityAt(x,z),x,z)},
       roadFacingAngle(x,z){return roadFacingAngle(cityAt(x,z),x,z)},
       buildingPlots(x,z){return cityAt(x,z)?.layout?.buildingPlots||[]},
-      pedestrianLaneNear,
+      pedestrianLaneNear,sidewalkAt,
       advanceTraffic(x,z,state,distance){return advanceTraffic(cityAt(x,z),state,distance)},
       rebindTrafficPath(x,z,angle){return rebindTrafficPath(cityAt(x,z),x,z,angle)},
       roadOverlap(x,z,halfW,halfD,angle=0){

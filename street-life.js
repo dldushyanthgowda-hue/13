@@ -22,7 +22,13 @@ function buildPlayerHome(T,scene){
   box(-5,.94,3.65,2.25,.16,.72,0xf2e8cd);
   box(5,.45,1,2,.85,3.8,0x346668,true);box(5.85,1,1,.3,1,3.8,0x285256);
   box(2.9,.4,1,1.2,.8,2,0x975f3f,true);box(0,.09,-.4,3.7,.04,5,0xbb7748);
-  return {x,z,group,roof,barriers,inside:(px,pz)=>Math.abs(px-x)<8&&Math.abs(pz-z)<6.8};
+  const paths=[[-49,-8],[9,50]].map(([start,end])=>{
+    const center=(start+end)/2;
+    box(center,.06,-21,end-start,.12,2.6,0xcdbba0);
+    box(center,.08,-22.26,end-start,.16,.13,0xe4d8be);
+    return {min:x+start,max:x+end,z:z-21};
+  });
+  return {x,z,group,roof,barriers,paths,inside:(px,pz)=>Math.abs(px-x)<8&&Math.abs(pz-z)<6.8};
 }
 function makeStreetBicycle(T){
   const bike=new T.Group(),wheels=[],up=new T.Vector3(0,1,0);

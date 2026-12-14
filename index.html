@@ -21,6 +21,7 @@
   <button type="button" id="cameraButton" title="Change driving camera (C)">Chase cam</button>
   <div id="right"><div id="lvl">Free drive</div><div id="cash">₹0</div><div id="exploration">Places 0 / 0</div><div id="bar"><div id="fill"></div></div></div>
 </div>
+<div id="streetCaption" role="status" hidden></div>
 <div id="toast"></div>
 <button id="menuButton" class="menu-button hide" aria-label="Pause game" title="Pause game"><span></span><span></span></button>
 <button id="miniButton" class="hide" aria-label="Open navigation map"><canvas id="mini" width="140" height="140"></canvas></button>
@@ -55,7 +56,7 @@
 <div class="ov hide" id="pauseOv"><div class="card pause-card">
   <div class="eyebrow">WORLD PAUSED</div><h1>Take a breather.</h1>
   <dl class="control-list"><div><dt>Drive / walk</dt><dd>WASD / arrows</dd></div><div><dt>Cycle camera</dt><dd>C</dd></div><div><dt>Roadbook</dt><dd>M</dd></div><div><dt>Enter / exit car</dt><dd>E</dd></div></dl>
-  <div class="sound-control"><div><b>Engine sound</b><small>Adjust driving volume</small></div><button class="sound-toggle" id="soundToggle" aria-pressed="true">On</button></div>
+  <div class="sound-control"><div><b>Game sound</b><small>Engines and street voices</small></div><button class="sound-toggle" id="soundToggle" aria-pressed="true">On</button></div>
   <label class="volume-control" for="volume"><span>Volume</span><b id="volumeValue">35%</b><input id="volume" type="range" min="0" max="100" value="35"></label>
   <div class="row pause-actions"><button class="btn go" id="resume">Resume journey</button></div>
 </div></div>

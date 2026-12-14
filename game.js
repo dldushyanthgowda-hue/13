@@ -1323,6 +1323,10 @@ function tryInteract(){
     if(readyToFly()){boardFlight();return}
     const target=nearestRide();if(!target)return;
     snd();if(AC?.state==="suspended")AC.resume();
+    if(target.mesh!==personalCar&&!borrowed.has(target.mesh)){
+      borrowed.add(target.mesh);
+      react(target.traffic&&target.mesh.userData.trafficKind!=="scooter"?"driver":"owner");
+    }
     selectRide(target);const car=P.parked;
     if(rideVisual().setDoor){startBoarding(car,doorLanding(car),true);return}
     clearDriveInput();P.x=car.x;P.z=car.z;P.y=car.y;P.ang=car.ang;P.v=target.traffic?.v||0;P.garageFloor=car.garageFloor;P.ramp=car.ramp;curTurn=car.turn||0;P.parked=null;P.onFoot=false;toast(rideSpec().n);return;
@@ -1364,36 +1368,46 @@ const pedestrians=[];
 const crowdClothes=[0x2d7f78,0xb9573f,0x355b87,0x9b713c,0x76558e,0x3f7851,0xd0a13c,0x9a5360,0x547f91,0x76784e];
 for(let i=0;i<10;i++){const look={shirt:crowdClothes[i],trouser:i%3===0?0x433a34:0x303d50,skin:[0x925c40,0xa86f4d,0x754a35,0xb17a55][i%4],sash:crowdClothes[(i+3)%crowdClothes.length]},figure=makePlayerAvatar(look);figure.group.visible=false;sc.add(figure.group);pedestrians.push({...figure,active:false,x:0,z:0,axis:"z",dir:1,speed:1,city:"",min:0,max:0,phase:0})}
 function placePedestrian(person,city){
-  person.active=false;person.group.visible=false;const space=city.blockSize,offset=city.roadWidth*.5+2.2;
-  if(city.layout){
-    for(let tries=0;tries<40;tries++){
-      const lane=WorldManager.pedestrianLaneNear(P.x,P.z);if(!lane||Math.hypot(lane.x-P.x,lane.z-P.z)<18||solidFootAt(lane.x,lane.z,person))continue;
-      person.x=lane.x;person.z=lane.z;person.min=lane.min;person.max=lane.max;person.axis=lane.axis;person.dir=rnd()<.5?-1:1;person.speed=.72+rnd()*.58;person.city=city.id;person.phase=rnd()*Math.PI*2;person.active=true;return true;
+  person.active=false;person.group.visible=false;
+  const neighborhood=city?.id||"home";
+  for(let tries=0;tries<24;tries++){
+    let lane;
+    if(!city){
+      const path=home.paths[Math.floor(rnd()*home.paths.length)],x=path.min+1+rnd()*(path.max-path.min-2);
+      lane={x,z:path.z,tx:1,tz:0,min:path.min+.7,max:path.max-.7,progress:x};
+    }else if(city.layout)lane=WorldManager.pedestrianLaneNear(P.x,P.z);
+    else{
+      const block=city.blockSize,side=rnd()<.5?-1:1,tx=rnd()<.5?1:0,tz=1-tx;
+      const bx=city.x+(Math.round((P.x-city.x)/block)+Math.floor(rnd()*5)-2)*block;
+      const bz=city.z+(Math.round((P.z-city.z)/block)+Math.floor(rnd()*5)-2)*block;
+      const min=city.roadWidth/2+1,max=block-min,progress=min+rnd()*(max-min),offset=side*(city.roadWidth/2+1.6);
+      lane={x:bx+tx*progress+tz*offset,z:bz+tz*progress+tx*offset,tx,tz,min,max,progress};
     }
-    return false;
-  }
-  for(let tries=0;tries<32;tries++){
-    const kx=Math.round((P.x-city.x)/space)+Math.floor(rnd()*5)-2,kz=Math.round((P.z-city.z)/space)+Math.floor(rnd()*5)-2,side=rnd()<.5?-1:1,axis=rnd()<.5?"x":"z";
-    if(axis==="z"){const mid=city.z+(kz+(rnd()<.5?-.5:.5))*space;person.x=city.x+kx*space+side*offset;person.z=mid+(rnd()-.5)*space*.48;person.min=mid-space*.36;person.max=mid+space*.36}
-    else{const mid=city.x+(kx+(rnd()<.5?-.5:.5))*space;person.z=city.z+kz*space+side*offset;person.x=mid+(rnd()-.5)*space*.48;person.min=mid-space*.36;person.max=mid+space*.36}
-    if(Math.hypot(person.x-P.x,person.z-P.z)<18||solidFootAt(person.x,person.z,person))continue;
-    person.axis=axis;person.dir=rnd()<.5?-1:1;person.speed=.72+rnd()*.58;person.city=city.id;person.phase=rnd()*Math.PI*2;person.active=true;return true;
+    if(!lane||Math.hypot(P.x-lane.x,P.z-lane.z)<8||!isFootpath(lane.x,lane.z)||solidFootAt(lane.x,lane.z,person))continue;
+    Object.assign(person,lane,{dir:rnd()<.5?-1:1,speed:.72+rnd()*.58,city:neighborhood,phase:rnd()*6.28,active:true});
+    return true;
   }
   return false;
+}
+function isFootpath(x,z){
+  return home.paths.some(path=>Math.abs(z-path.z)<=1.3&&x>=path.min&&x<=path.max)||WorldManager.sidewalkAt(x,z);
 }
 function updatePedestrians(dt,city){
   let placementBudget=2;
   for(const person of pedestrians){
-    if(!city){person.active=false;person.group.visible=false;continue}
-    if(!person.active||person.city!==city.id||Math.hypot(person.x-P.x,person.z-P.z)>155){
+    if(!city&&Math.hypot(P.x-home.x,P.z-home.z)>125){person.active=false;person.group.visible=false;continue}
+    if(!person.active||person.city!==(city?.id||"home")||Math.hypot(person.x-P.x,person.z-P.z)>155){
       if(placementBudget<=0){person.active=false;person.group.visible=false;continue}
       placementBudget--;placePedestrian(person,city);
     }
     if(!person.active)continue;
-    const amount=person.dir*person.speed*dt,nx=person.x+(person.axis==="x"?amount:0),nz=person.z+(person.axis==="z"?amount:0);
-    const along=person.axis==="x"?nx:nz;if(along<person.min||along>person.max||solidFootAt(nx,nz,person)){person.dir*=-1}
-    else{person.x=nx;person.z=nz;person.phase+=amount*2.1}
-    const ang=person.axis==="x"?(person.dir>0?Math.PI/2:-Math.PI/2):(person.dir>0?Math.PI:0),swing=Math.sin(person.phase)*.28;person.group.position.set(person.x,0,person.z);person.group.rotation.y=-ang;person.legs[0].rotation.x=swing;person.legs[1].rotation.x=-swing;person.arms[0].rotation.x=-swing*.6;person.arms[1].rotation.x=swing*.6;
+    const amount=person.dir*person.speed*dt,nx=person.x+person.tx*amount,nz=person.z+person.tz*amount;
+    const blocked=P.onFoot&&Math.hypot(nx-P.x,nz-P.z)<1.05;
+    if(blocked)react("blocked",person);
+    if(blocked||person.progress+amount<person.min||person.progress+amount>person.max||!isFootpath(nx,nz)||solidFootAt(nx,nz,person))person.dir*=-1;
+    else{person.progress+=amount;person.x=nx;person.z=nz;person.phase+=amount*2.1}
+    person.group.position.set(person.x,0,person.z);person.group.rotation.y=-Math.atan2(person.tx*person.dir,-person.tz*person.dir);
+    const swing=Math.sin(person.phase)*.28;person.legs[0].rotation.x=swing;person.legs[1].rotation.x=-swing;person.arms[0].rotation.x=-swing*.6;person.arms[1].rotation.x=swing*.6;
   }
 }
 function streamCityBuildings(city,budget=4){
@@ -1506,6 +1520,56 @@ function selectRide(target){
   }
   streetParking.delete(target.mesh);P.car=target.mesh;P.parked=target.pose;
 }
+const borrowed=new Set();
+const dialogue={
+  driver:["Driver","Hey! That's my car! Bring it back!"],
+  owner:["Owner","Hey! Who said you could take that?"],
+  footpath:["Pedestrian","Watch where you're driving! This is a footpath!"],
+  blocked:["Pedestrian","Excuse me! You're blocking the path!"],
+  bump:["Pedestrian","Hey! Watch where you're going!"]
+};
+let lastRemark=-Infinity,voice=null;
+function unlockStreetVoice(){
+  if(voice||typeof Audio==="undefined")return;
+  // A silent WAV unlocks the same audio element for later pedestrian-triggered playback on touch browsers.
+  voice=new Audio("data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==");
+  voice.play().catch(()=>{});
+}
+addEventListener("pointerdown",unlockStreetVoice,{once:true});
+addEventListener("keydown",unlockStreetVoice,{once:true});
+function react(key,person){
+  const now=performance.now(),theft=key==="driver"||key==="owner";
+  if(!theft&&(now-lastRemark<4200||now-(person.lastRemark??-Infinity)<12000))return;
+  lastRemark=now;if(person)person.lastRemark=now;
+  const [speaker,line]=dialogue[key],caption=$("streetCaption");
+  caption.textContent=speaker+" — "+line;caption.hidden=false;
+  if(voice)voice.pause();
+  if(S.soundEnabled&&S.volume>0&&typeof Audio!=="undefined"){
+    if(!voice)voice=new Audio();voice.src="voices/"+key+".wav";voice.volume=S.volume;voice.play().catch(()=>{});
+  }
+}
+function closestWalker(x,z,radius){
+  let best=null;
+  for(const person of pedestrians)if(person.active){
+    const d=Math.hypot(x-person.x,z-person.z);if(d<radius){best=person;radius=d}
+  }
+  return best;
+}
+function vehicleTouchesFootpath(p){
+  const c=Math.cos(p.angle),s=Math.sin(p.angle);
+  for(let i=0;i<=Math.ceil(2*p.halfLength);i++){
+    const z=p.halfLength*(2*i/Math.ceil(2*p.halfLength)-1);
+    for(const x of [-p.halfWidth,0,p.halfWidth])if(isFootpath(p.x+x*c-z*s,p.z+x*s+z*c))return true;
+  }
+  return false;
+}
+function footpathContact(from,to){
+  const distance=vehiclePathLength(from,to);
+  if(distance<.0001)return null;
+  const steps=Math.ceil(distance/.55);
+  for(let i=1;i<=steps;i++)if(vehicleTouchesFootpath(VehicleCollision.poseAt(from,to,i/steps)))return (i-1)/steps;
+  return null;
+}
 function toast(s){const e=$("toast");e.textContent=s;e.style.opacity=1;toastT=1.1}
 function snd(){
   if(AC)return;
@@ -1560,6 +1624,7 @@ function togglePause(){
   else if(state==="paused"){state="play";document.body.classList.remove("ui-open");$("pauseOv").classList.add("hide");$("padL").classList.remove("hide");$("padR").classList.remove("hide");$("worldHint").classList.remove("hide");$("interactButton").classList.remove("hide");updateInteractionUI();}
 }
 function beginWorld(){
+  borrowed.clear();lastRemark=-Infinity;$("streetCaption").hidden=true;
   clearTrafficContactPairs();boarding=null;clearDriveInput();streetParking.clear();
   for(const [mesh,pose] of initialParking)parkRide(mesh,pose);
   for(const t of T){t.taken=false;t.active=false;t.m.visible=false;if(t.m.userData.rider)t.m.userData.rider.visible=true}
@@ -1572,7 +1637,7 @@ function beginWorld(){
   if(needsBuildings){buildingCityId=city.id;buildingQueue=[];buildingQueueIndex=0}
   const stages=[
     {title:"Generating city buildings",label:"Buildings",items:needsBuildings?cityBuildings:[],run:placeBld},
-    {title:"Placing people around the city",label:"People",items:pedestrians,run:person=>placePedestrian(person,city)},
+    {title:"Placing people around the city",label:"People",items:pedestrians,run:person=>placePedestrian(person,WorldManager.cityAt(P.x,P.z))},
     {title:"Bringing traffic onto the roads",label:"Vehicles",items:T,run:placeT},
     {title:"Preparing your car",label:"Player vehicle",items:[P.car],run:()=>{}}
   ];
@@ -1593,9 +1658,9 @@ function end(){
 }
 $("again").onclick=beginWorld;
 $("menuButton").onclick=togglePause;$("resume").onclick=togglePause;
-$("soundToggle").onclick=()=>{S.soundEnabled=!S.soundEnabled;$("soundToggle").textContent=S.soundEnabled?"On":"Off";$("soundToggle").setAttribute("aria-pressed",String(S.soundEnabled));save()};
+$("soundToggle").onclick=()=>{S.soundEnabled=!S.soundEnabled;if(!S.soundEnabled&&voice)voice.pause();$("soundToggle").textContent=S.soundEnabled?"On":"Off";$("soundToggle").setAttribute("aria-pressed",String(S.soundEnabled));save()};
 $("volume").value=Math.round(S.volume*100);$("volumeValue").textContent=Math.round(S.volume*100)+"%";$("soundToggle").textContent=S.soundEnabled?"On":"Off";$("soundToggle").setAttribute("aria-pressed",String(S.soundEnabled));
-$("volume").oninput=()=>{S.volume=Number($("volume").value)/100;$("volumeValue").textContent=$("volume").value+"%";save()};
+$("volume").oninput=()=>{S.volume=Number($("volume").value)/100;if(voice)voice.volume=S.volume;$("volumeValue").textContent=$("volume").value+"%";save()};
 function loadRoadbook(){
   const land=WorldManager.landAt(P.x,P.z)||WorldManager.lands[0];
   const portSites=WorldManager.lands.filter(l=>l.dock).map(l=>({...l.port,id:"port-"+l.id,name:l.id==="naral"?"Naral Cruise Terminal":l.name+" terminal",city:"Ferries and flights"}));
@@ -1897,6 +1962,7 @@ function stepOnFoot(dt){
   const forward=K.g?1:0,back=K.b?1:0,side=(K.r?1:0)-(K.l?1:0),throttle=forward-back,speed=K.sprint?7.2:4.8,yaw=P.footYaw;
   let mx=Math.sin(yaw)*throttle+Math.cos(yaw)*side,mz=-Math.cos(yaw)*throttle+Math.sin(yaw)*side,len=Math.hypot(mx,mz);
   if(len>1){mx/=len;mz/=len}const oldX=P.x,oldZ=P.z,dx=mx*speed*dt,dz=mz*speed*dt;
+  const walker=(dx||dz)&&closestWalker(oldX+dx,oldZ+dz,.95);if(walker)react("bump",walker);
   if(!solidFootAt(oldX+dx,oldZ))P.x+=dx;
   if(!solidFootAt(P.x,oldZ+dz))P.z+=dz;
   const moved=Math.hypot(P.x-oldX,P.z-oldZ);P.v=dt>0?moved/dt:0;
@@ -2079,7 +2145,11 @@ function step(dt){
     const dx=Math.sin(P.ang)*P.v*dt,dz=-Math.cos(P.ang)*P.v*dt,oldX=P.x,oldZ=P.z;
     let nextX=oldX+dx,nextZ=oldZ+dz,hitWall=false;
     const playerEnd={...playerStart,x:nextX,z:nextZ,angle:P.ang};
-    const wallHit=vehicleWorldHit(playerStart,playerEnd);if(wallHit!==null){const contact=safeImpactPose(playerStart,playerEnd,wallHit);nextX=contact.x;nextZ=contact.z;P.ang=contact.angle;hitWall=true}
+    const curb=P.garageFloor===0&&!P.ramp?footpathContact(playerStart,playerEnd):null;
+    if(curb!==null){
+      const walker=closestWalker(playerEnd.x,playerEnd.z,10);if(walker)react("footpath",walker);
+    }
+    const obstacle=vehicleWorldHit(playerStart,playerEnd),wallHit=curb===null?obstacle:Math.min(curb,obstacle??1);if(wallHit!==null){const contact=safeImpactPose(playerStart,playerEnd,wallHit);nextX=contact.x;nextZ=contact.z;P.ang=contact.angle;hitWall=true}
     let move={ok:true,x:nextX,z:nextZ};
     if(WorldManager.waterAt(move.x,move.z)){move.ok=false;P.v=0}
     if(move.ok)move=updateParkingDrive(oldX,oldZ,move.x,move.z,move.x-oldX);
@@ -2145,6 +2215,7 @@ function frame(t){
   requestAnimationFrame(frame);
   if(state!=="play"||!$("mapOv").classList.contains("hide"))silenceEngine();
   const dt=Math.min(.25,(t-last)/1000||0);last=t;
+  if(!$("streetCaption").hidden&&performance.now()-lastRemark>3800)$("streetCaption").hidden=true;
   if(toastT>0){toastT-=dt;if(toastT<=0)$("toast").style.opacity=0}
   if(flight)advanceFlight(dt);
   if(crossing)advanceCrossing(dt);
