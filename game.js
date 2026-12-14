@@ -1174,18 +1174,6 @@ function placeT(t){
 
 /* ---------- player ---------- */
 const P={x:0,z:0,y:0,garageFloor:0,ramp:null,ang:0,v:0,car:null,onFoot:false,parked:null,footYaw:0,footPitch:.2,walkPhase:0},K={l:0,r:0,g:0,b:0};
-function makePlayerAvatar(look={}){
-  const root=new THREE.Group(),skin=new THREE.MeshLambertMaterial({color:look.skin||0x9b6244}),hair=new THREE.MeshLambertMaterial({color:look.hair||0x1e201e}),shirt=new THREE.MeshLambertMaterial({color:look.shirt||0x2c7f78}),trouser=new THREE.MeshLambertMaterial({color:look.trouser||0x303d50}),shoe=new THREE.MeshLambertMaterial({color:0x242629}),saffron=new THREE.MeshLambertMaterial({color:look.sash||0xe78638}),eye=new THREE.MeshLambertMaterial({color:0x1b1d20});
-  const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);root.add(m);return m};
-  part(new THREE.CylinderGeometry(.23,.3,.68,10),shirt,0,1.13,0);part(new THREE.CylinderGeometry(.085,.09,.15,8),skin,0,1.54,0);
-  part(new THREE.SphereGeometry(.17,14,12),skin,0,1.73,-.015);const cap=part(new THREE.SphereGeometry(.176,12,8,0,Math.PI*2,0,Math.PI*.57),hair,0,1.79,.004);cap.scale.set(1.02,.92,1.05);
-  for(const side of [-1,1])part(new THREE.SphereGeometry(.022,8,6),eye,side*.061,1.75,-.157);
-  const legs=[-1,1].map(side=>{const pivot=new THREE.Group();pivot.position.set(side*.135,.76,0);root.add(pivot);const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.115,.105,.38,9),trouser);thigh.position.y=-.19;pivot.add(thigh);const calf=new THREE.Mesh(new THREE.CylinderGeometry(.09,.105,.34,9),trouser);calf.position.y=-.52;pivot.add(calf);const foot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.34),shoe);foot.position.set(0,-.68,-.055);pivot.add(foot);return pivot});
-  const arms=[-1,1].map(side=>{const pivot=new THREE.Group();pivot.position.set(side*.285,1.37,0);root.add(pivot);const upper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.39,9),shirt);upper.position.y=-.19;upper.rotation.z=side*.12;pivot.add(upper);const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.31,9),skin);forearm.position.set(side*.035,-.49,-.005);forearm.rotation.z=side*.1;pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),skin);hand.position.set(side*.065,-.65,-.005);pivot.add(hand);return pivot});
-  part(new THREE.BoxGeometry(.4,.43,.14),hair,0,1.14,.205);const sash=part(new THREE.BoxGeometry(.11,.57,.035),saffron,.095,1.15,-.225,0,0,-.42);sash.material.side=THREE.DoubleSide;
-  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.72),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,opacity:.48,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
-  return{group:root,legs,arms};
-}
 const home=buildPlayerHome(THREE,sc);
 const streetParking=new Map(),initialParking=new Map();
 let personalCar;
@@ -1365,10 +1353,11 @@ function updateInteractionUI(){
   if(hint.textContent!==hintText)hint.textContent=hintText;if(button.textContent!==buttonText)button.textContent=buttonText;button.disabled=disabled;button.setAttribute("aria-label",buttonText.toLowerCase());runButton.classList.toggle("hide",!P.onFoot);
 }
 const pedestrians=[];
+const makeStreetPerson=createStreetPeople(THREE,playerAvatar);
 const crowdClothes=[0x2d7f78,0xb9573f,0x355b87,0x9b713c,0x76558e,0x3f7851,0xd0a13c,0x9a5360,0x547f91,0x76784e];
-for(let i=0;i<10;i++){const look={shirt:crowdClothes[i],trouser:i%3===0?0x433a34:0x303d50,skin:[0x925c40,0xa86f4d,0x754a35,0xb17a55][i%4],sash:crowdClothes[(i+3)%crowdClothes.length]},figure=makePlayerAvatar(look);figure.group.visible=false;sc.add(figure.group);pedestrians.push({...figure,active:false,x:0,z:0,axis:"z",dir:1,speed:1,city:"",min:0,max:0,phase:0})}
+for(let i=0;i<10;i++){const look={shirt:crowdClothes[i],trouser:i%3===0?0x433a34:0x303d50,skin:[0x925c40,0xa86f4d,0x754a35,0xb17a55][i%4],sash:crowdClothes[(i+3)%crowdClothes.length]},figure=makeStreetPerson(i,look);figure.group.visible=false;sc.add(figure.group);pedestrians.push({...figure,active:false,x:0,z:0,axis:"z",dir:1,speed:1,city:"",min:0,max:0,phase:0})}
 function placePedestrian(person,city){
-  person.active=false;person.group.visible=false;
+  person.active=false;person.group.visible=false;person.dodge=null;person.group.rotation.z=0;
   const neighborhood=city?.id||"home";
   for(let tries=0;tries<24;tries++){
     let lane;
@@ -1392,6 +1381,46 @@ function placePedestrian(person,city){
 function isFootpath(x,z){
   return home.paths.some(path=>Math.abs(z-path.z)<=1.3&&x>=path.min&&x<=path.max)||WorldManager.sidewalkAt(x,z);
 }
+function playerThreat(person){
+  if(P.ramp||P.y>1||Math.abs(P.v)<.35)return null;
+  const dx=person.x-P.x,dz=person.z-P.z,sign=Math.sign(P.v);
+  const fx=Math.sin(P.ang)*sign,fz=-Math.cos(P.ang)*sign;
+  const body=P.onFoot?{halfWidth:.38,halfLength:.4}:vehicleBody(P.car);
+  const along=dx*fx+dz*fz,across=dx*(-fz)+dz*fx;
+  if(along<0||along>body.halfLength+.6+Math.abs(P.v)*.85||Math.abs(across)>body.halfWidth+.55)return null;
+  return {fx,fz,side:across>=0?1:-1,width:body.halfWidth+.95};
+}
+function startDodge(person,threat){
+  const rx=-threat.fz,rz=threat.fx;
+  react(P.onFoot?"bump":"footpath",person);
+  for(const side of [threat.side,-threat.side]){
+    const reach=threat.width+.65,dx=rx*side*reach,dz=rz*side*reach;
+    let clear=true;
+    for(let i=1;i<=8;i++)if(solidFootAt(person.x+dx*i/8,person.z+dz*i/8,person)){clear=false;break}
+    if(!clear)continue;
+    person.dodge={x:person.x,z:person.z,dx,dz,time:0,side,phase:"jump"};return;
+  }
+  person.dodge={x:person.x,z:person.z,dx:0,dz:0,time:0,side:threat.side,phase:"brace"};
+}
+function animateDodge(person,dt){
+  const d=person.dodge;d.time+=dt;
+  const jump=d.phase==="jump",returning=d.phase==="return",u=jump?Math.min(1,d.time/.38):returning?1-Math.min(1,d.time/.85):d.phase==="brace"?0:1;
+  const amount=u*u*(3-2*u),x=d.x+d.dx*amount,z=d.z+d.dz*amount;
+  if(returning&&solidFootAt(x,z,person)){d.time-=dt;return}
+  person.x=x;person.z=z;
+  const lift=jump?Math.sin(Math.PI*u):0;
+  person.group.position.set(x,.32*lift,z);person.group.rotation.y=-Math.atan2(P.x-x,z-P.z);
+  person.group.rotation.z=d.side*lift*.2;
+  person.legs[0].rotation.x=.52*lift;person.legs[1].rotation.x=-.44*lift;
+  for(const [i,arm] of person.arms.entries()){arm.rotation.x=.9;arm.rotation.z=(i?1:-1)*(.3+.45*lift)}
+  if(jump&&u===1){d.phase="wait";d.time=0}
+  if((d.phase==="wait"||d.phase==="brace")&&d.time>.5){
+    const car=vehicleBody(P.car);
+    const safe=P.onFoot?1.45:Math.hypot(car.halfWidth,car.halfLength)+1;
+    if(Math.hypot(P.x-d.x,P.z-d.z)>safe&&!playerThreat({x:d.x,z:d.z})){d.phase="return";d.time=0}
+  }
+  if(returning&&u===0){person.dodge=null;person.group.rotation.z=0;person.arms.forEach(arm=>arm.rotation.z=0)}
+}
 function updatePedestrians(dt,city){
   let placementBudget=2;
   for(const person of pedestrians){
@@ -1401,6 +1430,8 @@ function updatePedestrians(dt,city){
       placementBudget--;placePedestrian(person,city);
     }
     if(!person.active)continue;
+    if(!person.dodge){const threat=playerThreat(person);if(threat)startDodge(person,threat)}
+    if(person.dodge){animateDodge(person,dt);continue}
     const amount=person.dir*person.speed*dt,nx=person.x+person.tx*amount,nz=person.z+person.tz*amount;
     const blocked=P.onFoot&&Math.hypot(nx-P.x,nz-P.z)<1.05;
     if(blocked)react("blocked",person);
@@ -1554,21 +1585,6 @@ function closestWalker(x,z,radius){
     const d=Math.hypot(x-person.x,z-person.z);if(d<radius){best=person;radius=d}
   }
   return best;
-}
-function vehicleTouchesFootpath(p){
-  const c=Math.cos(p.angle),s=Math.sin(p.angle);
-  for(let i=0;i<=Math.ceil(2*p.halfLength);i++){
-    const z=p.halfLength*(2*i/Math.ceil(2*p.halfLength)-1);
-    for(const x of [-p.halfWidth,0,p.halfWidth])if(isFootpath(p.x+x*c-z*s,p.z+x*s+z*c))return true;
-  }
-  return false;
-}
-function footpathContact(from,to){
-  const distance=vehiclePathLength(from,to);
-  if(distance<.0001)return null;
-  const steps=Math.ceil(distance/.55);
-  for(let i=1;i<=steps;i++)if(vehicleTouchesFootpath(VehicleCollision.poseAt(from,to,i/steps)))return (i-1)/steps;
-  return null;
 }
 function toast(s){const e=$("toast");e.textContent=s;e.style.opacity=1;toastT=1.1}
 function snd(){
@@ -2145,11 +2161,7 @@ function step(dt){
     const dx=Math.sin(P.ang)*P.v*dt,dz=-Math.cos(P.ang)*P.v*dt,oldX=P.x,oldZ=P.z;
     let nextX=oldX+dx,nextZ=oldZ+dz,hitWall=false;
     const playerEnd={...playerStart,x:nextX,z:nextZ,angle:P.ang};
-    const curb=P.garageFloor===0&&!P.ramp?footpathContact(playerStart,playerEnd):null;
-    if(curb!==null){
-      const walker=closestWalker(playerEnd.x,playerEnd.z,10);if(walker)react("footpath",walker);
-    }
-    const obstacle=vehicleWorldHit(playerStart,playerEnd),wallHit=curb===null?obstacle:Math.min(curb,obstacle??1);if(wallHit!==null){const contact=safeImpactPose(playerStart,playerEnd,wallHit);nextX=contact.x;nextZ=contact.z;P.ang=contact.angle;hitWall=true}
+    const wallHit=vehicleWorldHit(playerStart,playerEnd);if(wallHit!==null){const contact=safeImpactPose(playerStart,playerEnd,wallHit);nextX=contact.x;nextZ=contact.z;P.ang=contact.angle;hitWall=true}
     let move={ok:true,x:nextX,z:nextZ};
     if(WorldManager.waterAt(move.x,move.z)){move.ok=false;P.v=0}
     if(move.ok)move=updateParkingDrive(oldX,oldZ,move.x,move.z,move.x-oldX);
