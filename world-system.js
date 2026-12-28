@@ -356,25 +356,53 @@
     }
     function createSuryanagarRoads(c){
       const yellow=[],white=[],dummy=new THREE.Object3D(),asphalt=mat("Suryanagar asphalt",0x393c3c),sidewalk=mat("Suryanagar sidewalk",0xb2a994),markYellow=mat("Suryanagar lane yellow",0xe8c04d,{roughness:.58}),markWhite=mat("Suryanagar lane white",0xeeeae0,{roughness:.58});
+      function segDist(x,z,a,b){
+        const dx=b.x-a.x,dz=b.z-a.z,lenSq=dx*dx+dz*dz||1;
+        const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/lenSq));
+        return Math.hypot(x-(a.x+dx*t),z-(a.z+dz*t));
+      }
+      function inIntersection(road,x,z,pad=2.2){
+        const near=roadSegmentsNear(c,x,z,pad+18);
+        for(const seg of near){
+          if(seg.road.id===road.id)continue;
+          if(segDist(x,z,seg.a,seg.b)<seg.width*.5+pad)return true;
+        }
+        return false;
+      }
+      function addTrimmedRibbon(group,road,samples,lineWidth,y,sideOffset,material,name){
+        let run=[];
+        const flush=()=>{
+          if(run.length>=2){
+            const mesh=new THREE.Mesh(ribbonGeometry(run,lineWidth,y,sideOffset),material);
+            mesh.name=name;group.add(mesh);
+          }
+          run=[];
+        };
+        for(let i=0;i<samples.length;i++){
+          const p=samples[i];
+          if(inIntersection(road,p.x,p.z,2.4)){flush();continue}
+          run.push(p);
+        }
+        flush();
+      }
       for(const road of c.layout.runtimeRoads){
         const group=new THREE.Group();group.name=c.name+" road: "+road.name;region.add(group);
         for(const side of [-1,1]){const geo=ribbonGeometry(road.samples,road.sidewalk,.023,side*(road.width/2+road.sidewalk/2)),walk=new THREE.Mesh(geo,sidewalk);walk.name=road.name+" sidewalk";group.add(walk)}
         const deck=new THREE.Mesh(ribbonGeometry(road.samples,road.width,.045),asphalt);deck.name=road.name+" asphalt";group.add(deck);
         if(road.width>=23){
-          // Continuous double yellow center lines hugging the exact road curve
+          // Continuous double yellow center lines, cleanly broken at intersections
           for(const side of [-.42,.42]){
-            const center=new THREE.Mesh(ribbonGeometry(road.samples,.18,.062,side),markYellow);
-            center.name=road.name+" yellow center";group.add(center);
+            addTrimmedRibbon(group,road,road.samples,.18,.062,side,markYellow,road.name+" yellow center");
           }
-          // Continuous white road edge lines
-          for(const side of [-(road.width/2-.55),road.width/2-.55]){
-            const edge=new THREE.Mesh(ribbonGeometry(road.samples,.16,.060,side),markWhite);
-            edge.name=road.name+" white edge";group.add(edge);
+          // Continuous white edge lines inset inside asphalt, cleanly broken at intersections
+          for(const side of [-(road.width/2-.85),road.width/2-.85]){
+            addTrimmedRibbon(group,road,road.samples,.16,.060,side,markWhite,road.name+" white edge");
           }
-          // Properly aligned dashed white lane dividers (angle = atan2(tan.x, tan.z), perp = (cos, -sin))
-          for(let d=10;d<road.length-8;d+=14){
+          // Aligned dashed white lane dividers, skipping intersections and road ends
+          for(let d=10;d<road.length-10;d+=14){
             const t=d/road.length,p=road.curve.getPointAt(t),tan=road.curve.getTangentAt(t);
             const angle=Math.atan2(tan.x,tan.z),sx=Math.cos(angle),sz=-Math.sin(angle);
+            if(inIntersection(road,p.x,p.z,3.6)||inIntersection(road,p.x+tan.x*2.6,p.z+tan.z*2.6,2.2)||inIntersection(road,p.x-tan.x*2.6,p.z-tan.z*2.6,2.2))continue;
             for(const side of [-road.width*.24,road.width*.24]){
               dummy.position.set(p.x+sx*side,.062,p.z+sz*side);
               dummy.rotation.set(0,angle,0);dummy.updateMatrix();
@@ -382,13 +410,13 @@
             }
           }
         }else if(road.width>=16){
-          // Secondary roads: aligned broken yellow centerline + white edge lines
-          for(const side of [-(road.width/2-.48),road.width/2-.48]){
-            const edge=new THREE.Mesh(ribbonGeometry(road.samples,.14,.058,side),markWhite);
-            edge.name=road.name+" white edge";group.add(edge);
+          // Secondary roads: inset white edge lines + broken yellow center line, stopping at junctions
+          for(const side of [-(road.width/2-.78),road.width/2-.78]){
+            addTrimmedRibbon(group,road,road.samples,.14,.058,side,markWhite,road.name+" white edge");
           }
-          for(let d=8;d<road.length-6;d+=12){
+          for(let d=8;d<road.length-8;d+=12){
             const t=d/road.length,p=road.curve.getPointAt(t),tan=road.curve.getTangentAt(t);
+            if(inIntersection(road,p.x,p.z,3.4)||inIntersection(road,p.x+tan.x*2.6,p.z+tan.z*2.6,2.2)||inIntersection(road,p.x-tan.x*2.6,p.z-tan.z*2.6,2.2))continue;
             const angle=Math.atan2(tan.x,tan.z);
             dummy.position.set(p.x,.061,p.z);
             dummy.rotation.set(0,angle,0);dummy.updateMatrix();
