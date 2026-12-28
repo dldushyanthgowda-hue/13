@@ -424,14 +424,56 @@
           if(!pointInPolygon(lx,lz,zone.outline))continue;x=c.x+lx;z=c.z+lz;if(districtAt(c,x,z)?.id!==zone.id)continue;
         }else{x=c.x+(random()-.5)*(c.size-2*margin);z=c.z+(random()-.5)*(c.size-2*margin)}
         if(Math.abs(x-c.x)<35||Math.abs(z-c.z)<35||onRoad(x,z))continue;
+        if(c.id==="naral"){
+          if(!pointInPolygon(x,z,naral.outline))continue;
+          if(x>=naral.port.x-96||bridgeDeck(x,z))continue;
+        }
         if(c.layout&&(roadOverlapsSurya(c,x,z,3.1,3.1,0)||waterAtPoint(x,z)))continue;
-        if(c.id==="metro"&&Math.abs(z+728)<240&&Math.abs(x)<300)continue;positions.push({x,z,s:.72+random()*1.3})
+        if(c.id==="metro"&&Math.abs(z+728)<240&&Math.abs(x)<300)continue;
+        if(positions.some(p=>Math.hypot(p.x-x,p.z-z)<(c.id==="naral"?14:4)))continue;
+        positions.push({x,z,s:.72+random()*1.15,yaw:random()*Math.PI*2})
       }
       if(!positions.length)return;
-      const tropical=c.biome==="green"||c.biome==="coastal",fronds=tropical?8:1,barkGeo=tropical?new THREE.CylinderGeometry(.16,.28,1,7):trunkGeo,canopyGeo=tropical?new THREE.ConeGeometry(.62,4.7,5):sharedTreeGeo;
+      const tropical=c.biome==="green"||c.biome==="coastal",fronds=tropical?8:1;
+      const barkGeo=tropical?new THREE.CylinderGeometry(.15,.27,1,7):trunkGeo;
+      const canopyGeo=tropical?new THREE.ConeGeometry(.48,3.6,5):sharedTreeGeo;
+      if(tropical)canopyGeo.translate(0,1.8,0);
       const trunk=new THREE.InstancedMesh(barkGeo,mat("tree bark "+c.biome,0x70573d),positions.length),leaf=new THREE.InstancedMesh(canopyGeo,mat("tree canopy "+c.biome,c.biome==="desert"?0x777347:c.biome==="alpine"?0x466b4e:c.biome==="coastal"?0x497b63:c.biome==="green"?0x2e6d45:0x347347),positions.length*fronds),o=new THREE.Object3D();
-      positions.forEach((p,i)=>{o.position.set(p.x,tropical?p.s*3.9:p.s*.54,p.z);o.scale.set(tropical?p.s*.62:p.s,tropical?p.s*7.8:p.s*1.1,tropical?p.s*.62:p.s);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
-        for(let f=0;f<fronds;f++){const a=f*Math.PI*2/fronds;if(tropical){o.position.set(p.x+Math.cos(a)*p.s*1.35,p.s*7.1,p.z+Math.sin(a)*p.s*1.35);o.scale.set(p.s*1.15,p.s*1.8,p.s*1.15);o.rotation.set(0,a,Math.PI/2+.18)}else{o.position.set(p.x,p.s*2.0,p.z);o.scale.set(p.s*2.3,p.s*2.8,p.s*2.3);o.rotation.set(0,0,0)}o.updateMatrix();leaf.setMatrixAt(i*fronds+f,o.matrix)}solids.push({x:p.x,z:p.z,radius:(c.id==="metro"?.52:.32)*p.s})});region.add(trunk,leaf);
+      o.rotation.order="YXZ";
+      const coconutGeo=tropical?new THREE.SphereGeometry(.22,6,5):null;
+      const coconuts=tropical?new THREE.InstancedMesh(coconutGeo,mat("palm coconuts "+c.biome,0x5e492c),positions.length*3):null;
+      positions.forEach((p,i)=>{
+        const trunkH=tropical?p.s*7.6:p.s*1.1;
+        o.position.set(p.x,trunkH*.5,p.z);
+        o.scale.set(tropical?p.s*.68:p.s,trunkH,tropical?p.s*.68:p.s);
+        o.rotation.set(0,0,0);
+        o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
+        for(let f=0;f<fronds;f++){
+          const a=p.yaw+f*Math.PI*2/fronds;
+          if(tropical){
+            o.position.set(p.x,trunkH-.15,p.z);
+            o.scale.set(p.s*.95,p.s*1.12,p.s*.32);
+            o.rotation.set(0,-a,Math.PI/2+.28+(f%2)*.14);
+          }else{
+            o.position.set(p.x,p.s*2.0,p.z);
+            o.scale.set(p.s*2.3,p.s*2.8,p.s*2.3);
+            o.rotation.set(0,0,0);
+          }
+          o.updateMatrix();leaf.setMatrixAt(i*fronds+f,o.matrix);
+        }
+        if(coconuts){
+          for(let k=0;k<3;k++){
+            const ca=p.yaw+k*Math.PI*2/3;
+            o.position.set(p.x+Math.cos(ca)*p.s*.22,trunkH-.42,p.z+Math.sin(ca)*p.s*.22);
+            o.scale.setScalar(p.s);
+            o.rotation.set(0,0,0);
+            o.updateMatrix();coconuts.setMatrixAt(i*3+k,o.matrix);
+          }
+        }
+        solids.push({x:p.x,z:p.z,radius:(c.id==="metro"?.52:.32)*p.s});
+      });
+      region.add(trunk,leaf);
+      if(coconuts)region.add(coconuts);
     }
     function createHills(c,count,scale=1) {
       const random=rngFor(seedFor(c.id+"terrain")),rock=mat("terrain "+c.terrainStyle,c.biome==="desert"?0xad895c:c.biome==="alpine"?0x68776c:c.biome==="coastal"?0x697d68:0x657d65,{flatShading:true});
@@ -572,7 +614,7 @@
       if(c.id==="coast"){buildCrescentBay(c);continue}
       if(c.terrainStyle==="mountain")createHills(c,8,1.15);else if(c.terrainStyle==="desert")createHills(c,8,.8);else if(c.terrainStyle==="coastal")createHills(c,3,.63);else if(c.terrainStyle==="forest")createHills(c,8,.82);else if(c.terrainStyle==="rolling")createHills(c,4,.66);
 
-      const treeCount=c.layout?138:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.filter(l=>l.type!=="fishMarket").forEach(l=>landmark(c,l));
+      const treeCount=c.layout?138:c.id==="naral"?28:c.biome==="green"?170:c.biome==="coastal"?45:c.biome==="alpine"?90:c.biome==="desert"?8:c.biome==="industrial"?14:35;addTrees(c,treeCount,c.size*.07);createPark(c);c.landmarks.filter(l=>l.type!=="fishMarket").forEach(l=>landmark(c,l));
     }
     function createStreetlights(c) {
       selectRegion(c.name);
