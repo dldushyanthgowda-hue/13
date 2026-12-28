@@ -994,7 +994,8 @@ function discoverNearPlayer(){
   if(!P.onFoot)return;
   for(const poi of discoverables){if(discoveredSet.has(poi.id)||Math.hypot(P.x-poi.x,P.z-poi.z)>poi.radius)continue;discoveredSet.add(poi.id);S.discovered.push(poi.id);S.cash+=poi.reward;save();toast("DISCOVERED  "+poi.name+"  +₹"+poi.reward);break}
 }
-function cityBuildingPool(city){return city?.id==="coast"?[]:city?.id==="metro"?allBlds:blds}
+const naralLuxury=window.C13NaralLuxury?window.C13NaralLuxury.build(THREE,sc):null;
+function cityBuildingPool(city){return city?.id==="coast"||city?.id==="naral"?[]:city?.id==="metro"?allBlds:blds}
 function buildingExtents(w,d,angle=0){return{x:Math.abs(Math.cos(angle))*w/2+Math.abs(Math.sin(angle))*d/2,z:Math.abs(Math.sin(angle))*w/2+Math.abs(Math.cos(angle))*d/2}}
 function buildingBoxesOverlap(cx,cz,w,d,angle,other,pad=4){
   const a=buildingExtents(w,d,angle),o=buildingExtents(other.w||0,other.d||0,other.ang||0);return Math.abs(cx-other.cx)<Math.max(20,a.x+o.x+pad)&&Math.abs(cz-other.cz)<Math.max(20,a.z+o.z+pad);
@@ -1240,6 +1241,9 @@ function vehicleWorldHit(from,to){
     if(place.kind==="police")testBox(place.x,place.z+8.3,2.5,.2);
   }
   const collisionCity=WorldManager.cityAt(from.x,from.z)?.id||"";
+  if(naralLuxury&&collisionCity==="naral"){
+    for(const w of naralLuxury.barriers)testBox(w.x,w.z,w.w/2+.45,w.d/2+.45,0);
+  }
   for(const b of allBlds)if(b.group&&b.group.visible&&b.cityId===collisionCity&&Number.isFinite(b.w)&&Number.isFinite(b.d)){
     const ca=Math.cos(b.ang||0),sa=Math.sin(b.ang||0),parts=b.parts||[{x:0,z:0,w:b.w,d:b.d}];
     for(const p of parts)testBox(b.cx+p.x*ca+p.z*sa,b.cz-p.x*sa+p.z*ca,p.w/2+.45,p.d/2+.45,Math.PI-(b.ang||0));
@@ -1256,7 +1260,12 @@ function parkedVehicleAt(x,z){
   return false;
 }
 function solidFootAt(x,z,ignorePerson=null){
+  if(naralLuxury&&P.y>20){
+    const sp=naralLuxury.PLOTS[0];
+    return Math.abs(x-sp.x)>11.2||Math.abs(z-sp.z)>9.6;
+  }
   if(home.barriers.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3))return true;
+  if(naralLuxury&&naralLuxury.barriers.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3))return true;
   if(WorldManager.solidAt(x,z,.42)||WorldManager.waterAt(x,z)||airportTerminalAt(x,z,.42)||parkingColumnAt(x,z)||parkedVehicleAt(x,z))return true;
   if(PLACES.some(p=>p.kind!=="park"&&Math.abs(x-p.x)<({airport:280,station:16,cafe:8,pub:8,hospital:13,police:13,fire:12,civic:13,hotel:12,school:13,mall:15,market:15,cinema:15,arena:14,harbor:16}[p.kind]||12)+.42&&Math.abs(z-p.z)<({airport:210,station:11,cafe:7,pub:7,hospital:10,police:10,fire:12,civic:10,hotel:11,school:11,mall:10,market:10,cinema:10,arena:14,harbor:8}[p.kind]||10)+.42))return true;
   if(allBlds.some(b=>b.group&&buildingActiveAt(b,x,z)&&buildingHitAt(b,x,z,.42)))return true;
@@ -1302,6 +1311,12 @@ function tryInteract(){
   if(state!=="play"||!$("mapOv").classList.contains("hide"))return;
   if(P.onFoot){
     if(readyToFly()){boardFlight();return}
+    const lift=naralLuxury?.elevatorNear(P.x,P.z,P.y);
+    if(lift){
+      P.x=lift.targetX;P.z=lift.targetZ;P.y=lift.targetY;P.v=0;
+      toast(lift.targetY>20?"Naral Grand Spire Sky Lounge":"Naral Grand Spire Lobby");
+      updateInteractionUI();return;
+    }
     const target=nearestRide();if(!target)return;
     snd();if(AC?.state==="suspended")AC.resume();
     if(target.mesh!==personalCar&&!borrowed.has(target.mesh)){
@@ -1340,6 +1355,15 @@ function updateInteractionUI(){
   if(P.onFoot&&origin&&Math.hypot(P.x-origin.gate.x,P.z-origin.gate.z)<55){
     const ready=readyToFly();hintText="Flight to "+WorldManager.lands.find(l=>l.id===S.planeTicket.to).name+" · Walk to the yellow boarding mark beside the plane.";
     buttonText=ready?"BOARD PLANE":"BOARDING GATE";disabled=!ready;
+  }
+  const lift=P.onFoot?naralLuxury?.elevatorNear(P.x,P.z,P.y):null;
+  const insideLuxury=P.onFoot?naralLuxury?.inside(P.x,P.z):null;
+  if(lift){
+    hintText=lift.hint;buttonText=lift.label;disabled=false;
+  }else if(insideLuxury&&!disabled){
+    // Keep vehicle hint when close to a parked ride; otherwise show building name
+  }else if(insideLuxury){
+    hintText=P.y>20?"Naral Grand Spire · Sky Lounge Observation Deck":"Exploring "+insideLuxury.plot.name+(insideLuxury.isSpire?" · Walk to the glowing lift to reach the Sky Lounge.":"");
   }
   const backPad=$("padR").querySelector('[data-k="b"]'),forwardPad=$("padR").querySelector('[data-k="g"]'),backLabel=P.onFoot?"Back":"Brake",forwardLabel=P.onFoot?"Walk":P.car.userData.trafficKind==="bicycle"?"Pedal":"Gas";
   if(backPad.textContent!==backLabel)backPad.textContent=backLabel;if(forwardPad.textContent!==forwardLabel)forwardPad.textContent=forwardLabel;
@@ -2288,6 +2312,7 @@ function world(dt){
   else P.car.position.set(P.x,P.y,P.z);
   P.car.visible=!P.onFoot||!!P.parked;showroomShadow.visible=P.car.visible;
   home.group.visible=freeWorld&&Math.hypot(P.x-home.x,P.z-home.z)<620;home.roof.visible=!home.inside(P.x,P.z);
+  if(naralLuxury)naralLuxury.updateVisibility(P.x,P.z,P.y);
   playerAvatar.group.visible=(P.onFoot||!!boarding||isTwoWheeler())&&(state==="play"||state==="paused");
   if(flight)playerAvatar.group.visible=flight.time<=1.4;
   if(state==="cruise"){P.car.visible=false;showroomShadow.visible=false;playerAvatar.group.visible=false}

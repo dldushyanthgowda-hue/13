@@ -427,6 +427,7 @@
         if(c.id==="naral"){
           if(!pointInPolygon(x,z,naral.outline))continue;
           if(x>=naral.port.x-96||bridgeDeck(x,z))continue;
+          if(window.C13NaralLuxury?.PLOTS.some(pl=>Math.abs(x-pl.x)<pl.w/2+11&&Math.abs(z-pl.z)<pl.d/2+11))continue;
         }
         if(c.layout&&(roadOverlapsSurya(c,x,z,3.1,3.1,0)||waterAtPoint(x,z)))continue;
         if(c.id==="metro"&&Math.abs(z+728)<240&&Math.abs(x)<300)continue;
