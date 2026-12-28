@@ -1790,8 +1790,9 @@ function islandTransfer(service){
   if(to.cruiseBerth)to.cruiseBerth.ship.visible=false;
   const duration=isLaunch?12:18;
   const routeLength=route.getLength();
-  crossing={service,shipName,from:port,to,path,route,routeLength,vessel,elapsed:0,duration,camIndex:0,orbitYaw:0,orbitPitch:0.12,arrivalHorn:false,lastYaw:vessel.ship.rotation.y};
   setMapOpen(false);
+  crossing={service,shipName,from:port,to,path,route,routeLength,vessel,elapsed:0,duration,camIndex:0,orbitYaw:0,orbitPitch:0.12,arrivalHorn:false,lastYaw:vessel.ship.rotation.y};
+  $("mapOv").classList.add("hide");document.body.classList.remove("ui-open");
   clearDriveInput();silenceEngine();state="cruise";
   for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton","navHint"])$(id).classList.add("hide");
   $("cruiseShipName").textContent=shipName.toUpperCase();
@@ -1942,7 +1943,7 @@ function advanceFlight(dt){
   showDriveUI();toast("Arrived at "+f.to.name);
 }
 function setMapOpen(open){
-  if(crossing)return;
+  if(open&&crossing)return;
   clearDriveInput();
   $("mapOv").classList.toggle("hide",!open);
   $("miniButton").classList.toggle("hide",open||state!=="play");
