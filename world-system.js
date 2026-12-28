@@ -355,20 +355,49 @@
       const hole=new THREE.Path();pts.slice().reverse().forEach(([x,z],i)=>i?hole.lineTo(x,-z):hole.moveTo(x,-z));hole.closePath();shoreShape.holes.push(hole);const shore=new THREE.Mesh(new THREE.ShapeGeometry(shoreShape),mat("Suryanagar lake shore",0xb7aa87));shore.geometry.rotateX(-Math.PI/2);shore.position.set(c.x,.006,c.z);region.add(shore);
     }
     function createSuryanagarRoads(c){
-      const yellow=[],white=[],dummy=new THREE.Object3D(),asphalt=mat("Suryanagar asphalt",0x393c3c),sidewalk=mat("Suryanagar sidewalk",0xb2a994),markYellow=mat("Suryanagar lane yellow",0xe4be59),markWhite=mat("Suryanagar lane white",0xe6e1d6);
+      const yellow=[],white=[],dummy=new THREE.Object3D(),asphalt=mat("Suryanagar asphalt",0x393c3c),sidewalk=mat("Suryanagar sidewalk",0xb2a994),markYellow=mat("Suryanagar lane yellow",0xe8c04d,{roughness:.58}),markWhite=mat("Suryanagar lane white",0xeeeae0,{roughness:.58});
       for(const road of c.layout.runtimeRoads){
         const group=new THREE.Group();group.name=c.name+" road: "+road.name;region.add(group);
         for(const side of [-1,1]){const geo=ribbonGeometry(road.samples,road.sidewalk,.023,side*(road.width/2+road.sidewalk/2)),walk=new THREE.Mesh(geo,sidewalk);walk.name=road.name+" sidewalk";group.add(walk)}
         const deck=new THREE.Mesh(ribbonGeometry(road.samples,road.width,.045),asphalt);deck.name=road.name+" asphalt";group.add(deck);
         if(road.width>=23){
-          for(let d=18;d<road.length-10;d+=34){const t=d/road.length,p=road.curve.getPointAt(t),tan=road.curve.getTangentAt(t),angle=Math.atan2(tan.x,-tan.z),sx=Math.cos(angle),sz=Math.sin(angle);
-            for(const side of [-.55,.55]){dummy.position.set(p.x+sx*side,.066,p.z+sz*side);dummy.rotation.set(0,angle,0);dummy.updateMatrix();yellow.push(dummy.matrix.clone())}
-            for(const side of [-road.width*.22,road.width*.22]){dummy.position.set(p.x+sx*side,.066,p.z+sz*side);dummy.rotation.set(0,angle,0);dummy.updateMatrix();white.push(dummy.matrix.clone())}
+          // Continuous double yellow center lines hugging the exact road curve
+          for(const side of [-.42,.42]){
+            const center=new THREE.Mesh(ribbonGeometry(road.samples,.18,.062,side),markYellow);
+            center.name=road.name+" yellow center";group.add(center);
+          }
+          // Continuous white road edge lines
+          for(const side of [-(road.width/2-.55),road.width/2-.55]){
+            const edge=new THREE.Mesh(ribbonGeometry(road.samples,.16,.060,side),markWhite);
+            edge.name=road.name+" white edge";group.add(edge);
+          }
+          // Properly aligned dashed white lane dividers (angle = atan2(tan.x, tan.z), perp = (cos, -sin))
+          for(let d=10;d<road.length-8;d+=14){
+            const t=d/road.length,p=road.curve.getPointAt(t),tan=road.curve.getTangentAt(t);
+            const angle=Math.atan2(tan.x,tan.z),sx=Math.cos(angle),sz=-Math.sin(angle);
+            for(const side of [-road.width*.24,road.width*.24]){
+              dummy.position.set(p.x+sx*side,.062,p.z+sz*side);
+              dummy.rotation.set(0,angle,0);dummy.updateMatrix();
+              white.push(dummy.matrix.clone());
+            }
+          }
+        }else if(road.width>=16){
+          // Secondary roads: aligned broken yellow centerline + white edge lines
+          for(const side of [-(road.width/2-.48),road.width/2-.48]){
+            const edge=new THREE.Mesh(ribbonGeometry(road.samples,.14,.058,side),markWhite);
+            edge.name=road.name+" white edge";group.add(edge);
+          }
+          for(let d=8;d<road.length-6;d+=12){
+            const t=d/road.length,p=road.curve.getPointAt(t),tan=road.curve.getTangentAt(t);
+            const angle=Math.atan2(tan.x,tan.z);
+            dummy.position.set(p.x,.061,p.z);
+            dummy.rotation.set(0,angle,0);dummy.updateMatrix();
+            yellow.push(dummy.matrix.clone());
           }
         }
       }
-      if(yellow.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.17,.035,7),markYellow,yellow.length);yellow.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar broken center lines";region.add(lines)}
-      if(white.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.03,4.2),markWhite,white.length);white.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar lane dividers";region.add(lines)}
+      if(yellow.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.016,5.2),markYellow,yellow.length);yellow.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar broken center lines";region.add(lines)}
+      if(white.length){const lines=new THREE.InstancedMesh(new THREE.BoxGeometry(.15,.016,5.0),markWhite,white.length);white.forEach((m,i)=>lines.setMatrixAt(i,m));lines.name="Suryanagar lane dividers";region.add(lines)}
     }
     function highwayStrip(a,b,index) {
       const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,group=new THREE.Group();group.position.set(mx,.035,mz);group.rotation.y=angle;region.add(group);
