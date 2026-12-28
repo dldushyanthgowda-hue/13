@@ -1995,7 +1995,7 @@ $("mapScale").onclick=()=>{regionalMap=!regionalMap;$("mapScale").textContent=re
   const runButton=$("runButton"),startJog=e=>{e.preventDefault();K.sprint=1;runButton.classList.add("on");if(e.pointerId!==undefined)runButton.setPointerCapture(e.pointerId)},stopJog=e=>{if(e)e.preventDefault();K.sprint=0;runButton.classList.remove("on")};runButton.addEventListener("pointerdown",startJog);["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,stopJog));
  R.domElement.addEventListener("contextmenu",e=>e.preventDefault());
  R.domElement.addEventListener("pointerdown",e=>{if((state!=="play"&&state!=="cruise")||e.target!==R.domElement)return;lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId);e.preventDefault()});
- R.domElement.addEventListener("pointermove",e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const dx=e.clientX-lookDrag.x,dy=e.clientY-lookDrag.y;lookDrag.x=e.clientX;lookDrag.y=e.clientY;if(state==="cruise"&&crossing){crossing.orbitYaw-=dx*.008;crossing.orbitPitch=clamp(crossing.orbitPitch+dy*.003,-.08,.65)}else if(P.onFoot){P.footYaw-=dx*.008;P.footPitch=clamp(P.footPitch-dy*.004,.04,.72)}else driveCamOrbit=clamp(driveCamOrbit-dx*.008,-Math.PI*2,Math.PI*2)});
+ R.domElement.addEventListener("pointermove",e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const dx=e.clientX-lookDrag.x,dy=e.clientY-lookDrag.y;lookDrag.x=e.clientX;lookDrag.y=e.clientY;if(state==="cruise"&&crossing){crossing.orbitYaw-=dx*.008;crossing.orbitPitch=clamp(crossing.orbitPitch+dy*.003,-.08,.65)}else if(P.onFoot){P.footYaw-=dx*.008;P.footPitch=clamp(P.footPitch-dy*.004,.04,.72);P.camHold=.65}else driveCamOrbit=clamp(driveCamOrbit-dx*.008,-Math.PI*2,Math.PI*2)});
  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>R.domElement.addEventListener(ev,()=>{lookDrag=null}));
 
 /* ---------- input ---------- */
@@ -2092,7 +2092,17 @@ function stepOnFoot(dt){
   if(!solidFootAt(oldX+dx,oldZ))P.x+=dx;
   if(!solidFootAt(P.x,oldZ+dz))P.z+=dz;
   const moved=Math.hypot(P.x-oldX,P.z-oldZ);P.v=dt>0?moved/dt:0;
-  if(moved>.001){P.ang=Math.atan2(P.x-oldX,-(P.z-oldZ));P.walkPhase+=moved*2.2}
+  if(P.camHold>0)P.camHold=Math.max(0,P.camHold-dt);
+  if(moved>.001){
+    P.ang=Math.atan2(P.x-oldX,-(P.z-oldZ));P.walkPhase+=moved*2.2;
+    // Smoothly turn the walking camera behind the player's movement direction
+    if(!lookDrag&&!(P.camHold>0)&&(throttle>0||side!==0)){
+      let diff=P.ang-P.footYaw;
+      while(diff>Math.PI)diff-=Math.PI*2;
+      while(diff<-Math.PI)diff+=Math.PI*2;
+      P.footYaw+=diff*Math.min(1,dt*(throttle>0?2.6:1.9));
+    }
+  }
   playerAvatar.animate(dt,moved>.001?(K.sprint?"run":"walk"):"idle");
   playerAvatar.group.position.set(P.x,P.y+(moved>.001?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang;
   cd-=dt;discoverNearPlayer();
@@ -2290,7 +2300,7 @@ function step(dt){
   $("cameraButton").hidden=P.onFoot;
   $("cash").textContent=money(S.cash+run);{$("lvl").textContent="Free drive";$("exploration").textContent="Places "+S.discovered.length+" / "+discoverableCount;$('exploration').classList.remove("hide");$('bar').classList.add("hide")}
   if(!P.onFoot){P.car.rotation.y=-P.ang;P.car.rotation.z=-curTurn*.06;(P.car.userData.wheels||[]).forEach(w=>{if(w.front)w.steering.rotation.y=-curTurn*.3;w.spin.rotation.x+=P.v/w.radius*dt})}
-  if(P.onFoot){const d=6.6,horizontal=Math.cos(P.footPitch)*d;cam.position.set(P.x-Math.sin(P.footYaw)*horizontal,P.y+1.15+Math.sin(P.footPitch)*d,P.z+Math.cos(P.footYaw)*horizontal);cam.lookAt(P.x,P.y+1.12,P.z);cam.fov=67}
+  if(P.onFoot){const d=6.6,horizontal=Math.cos(P.footPitch)*d;const tx=P.x-Math.sin(P.footYaw)*horizontal,ty=P.y+1.15+Math.sin(P.footPitch)*d,tz=P.z+Math.cos(P.footYaw)*horizontal;const smooth=Math.min(1,dt*10);if(Math.hypot(cam.position.x-tx,cam.position.z-tz)>30)cam.position.set(tx,ty,tz);else{cam.position.x+=(tx-cam.position.x)*smooth;cam.position.y+=(ty-cam.position.y)*smooth;cam.position.z+=(tz-cam.position.z)*smooth}cam.lookAt(P.x,P.y+1.12,P.z);cam.fov=67}
   else if(S.driveView==="Bumper"){
     const fx=Math.sin(P.ang),fz=-Math.cos(P.ang),nose=(P.car.userData.collisionHalfLength||2.22)+.45;
     cam.position.set(P.x+fx*nose,P.y+.95,P.z+fz*nose);cam.lookAt(P.x+fx*40,P.y+.8,P.z+fz*40);cam.fov=72+Math.abs(P.v)*.12;
