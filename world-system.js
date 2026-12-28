@@ -538,9 +538,22 @@
         continue;
       }
       mesh(new THREE.BoxGeometry(58,.22,48),mat("terminal apron",0x888279),x,.01,z);
-      mesh(new THREE.BoxGeometry(44,.6,8),mat("pier timber",0x956f50),x+24,.15,z+16);
-      mesh(new THREE.BoxGeometry(22,2,8),mat("ferry hull",0x244c61),x+40,.8,z+24);
-      mesh(new THREE.BoxGeometry(14,3,6),mat("ferry cabin",0xf1d9ae),x+40,3,z+24);
+      mesh(new THREE.BoxGeometry(44,.6,10),mat("pier timber",0x956f50),x+24,.18,z+16);
+      mesh(new THREE.BoxGeometry(10,.9,3),mat("gangway ramp",0xc4b89c),x+42,.7,z+16);
+      for(let bx=10;bx<=42;bx+=10){
+        mesh(new THREE.BoxGeometry(.85,1.15,.85),mat("pier bollard",0x343d40),x+bx,.75,z+12.2);
+        mesh(new THREE.BoxGeometry(.85,1.15,.85),mat("pier bollard",0x343d40),x+bx,.75,z+19.8);
+      }
+      if(window.createCruiseShip){
+        const berth=window.createCruiseShip(THREE,{name:land.name+" Cruise Liner",scale:.56,accent:land.id==="coast"?0x2f8f9d:land.id==="beacon"?0xd99b26:0xdf782f});
+        berth.ship.position.set(x+55,0,z+20);
+        berth.update(0,0,0,0);
+        region.add(berth.ship);
+        land.cruiseBerth=berth;
+      }else{
+        mesh(new THREE.BoxGeometry(22,2,8),mat("ferry hull",0x244c61),x+40,.8,z+24);
+        mesh(new THREE.BoxGeometry(14,3,6),mat("ferry cabin",0xf1d9ae),x+40,3,z+24);
+      }
       // Apron and coastal runway sit beside the road terminal.
       mesh(new THREE.BoxGeometry(18,.14,130),mat("airstrip asphalt",0x586167),x,.12,z-66);
       for(let k=0;k<10;k++)mesh(new THREE.BoxGeometry(.42,.04,4),mat("runway white",0xffedc9),x,.22,z-10-k*12);
@@ -549,7 +562,7 @@
       region.add(land.aircraft.plane);
       land.gate={x:x-3.2,z:z-18.65};
       mesh(new THREE.BoxGeometry(2.4,.10,2),mat("boarding mark",0xf0ba54),land.gate.x,.23,land.gate.z);
-      signBoard(null,x-9,z+10,Math.PI/2,"Ferry / island flights");
+      signBoard(null,x-9,z+10,Math.PI/2,"Cruise terminal / flights");
     }
     selectRegion("Highway 1");
     highwayStrip(bridgeStart,bridgeEnd,0);

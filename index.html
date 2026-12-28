@@ -39,7 +39,7 @@
       <details id="islandTravel"><summary>Island transport</summary>
         <p id="travelStatus"></p><label for="travelTo">Destination terminal</label><select id="travelTo"></select>
         <button type="button" id="portRoute">Route to terminal</button>
-        <button type="button" id="takeFerry">Take ferry</button><button type="button" id="takeCruise" hidden>Take cruise ship</button> <button type="button" id="takeLaunch" hidden>Take passenger launch</button> <button type="button" id="takeFlight">Buy plane ticket</button> <button type="button" id="refundFlight" hidden>Refund ticket</button>
+        <button type="button" id="takeFerry">Board cruise ship</button><button type="button" id="takeCruise" hidden>Board Konkan Star</button> <button type="button" id="takeLaunch" hidden>Take passenger launch</button> <button type="button" id="takeFlight">Buy plane ticket</button> <button type="button" id="refundFlight" hidden>Refund ticket</button>
       </details>
       <div class="nav-tabs" aria-label="Route type"><button type="button" id="tourTab" aria-pressed="true">Checkpoint drives</button><button type="button" id="placeTab" aria-pressed="false">Destinations</button></div>
       <label for="navChoice" id="navLabel">Choose a drive</label><select id="navChoice"></select>
@@ -51,6 +51,23 @@
   </div>
 </div></div>
 <div class="world-hint hide" id="flightStatus" role="status"></div>
+<div id="cruiseHud" class="cruise-hud hide" role="region" aria-label="Cruise voyage controls">
+  <div class="cruise-top">
+    <span class="cruise-eyebrow" id="cruiseShipName">KONKAN STAR</span>
+    <strong id="cruisePhase">Boarding</strong>
+    <span class="cruise-meta" id="cruiseMeta">Preparing departure</span>
+    <div class="cruise-bar" aria-hidden="true"><i id="cruiseFill"></i></div>
+  </div>
+  <div class="cruise-actions">
+    <div class="cruise-cams" role="group" aria-label="Cruise camera views">
+      <button type="button" id="cruiseCamExterior" data-cruise-cam="0" aria-pressed="true">Exterior</button>
+      <button type="button" id="cruiseCamBridge" data-cruise-cam="1" aria-pressed="false">Bridge</button>
+      <button type="button" id="cruiseCamDeck" data-cruise-cam="2" aria-pressed="false">Sun deck</button>
+      <button type="button" id="cruiseCamBow" data-cruise-cam="3" aria-pressed="false">Bow</button>
+    </div>
+    <button type="button" id="cruiseSkip" class="cruise-skip">Skip to arrival</button>
+  </div>
+</div>
 <div class="pad hide" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button></div>
 <div class="pad hide" id="padR"><button data-k="b">Brake</button><button data-k="g">Gas</button></div>
 <div class="ov hide" id="pauseOv"><div class="card pause-card">
@@ -82,6 +99,7 @@
 <script src="vehicle-system.js"></script>
 <script src="crescent-bay.js"></script>
 <script src="naral-harbour.js"></script>
+<script src="cruise-ship.js"></script>
 <script src="island-plane.js"></script>
 <script src="world-system.js"></script>
 <script src="roadbook.js"></script>

@@ -1663,13 +1663,16 @@ function refreshTravel(){
     if(l.id===prior)select.value=prior;
   }
   const near=atBoardingPoint(port);
-  $("travelStatus").textContent=near?"Board here. Your active vehicle travels with you.":"Depart from "+port.name+" terminal. Stop on the terminal apron to board.";
+  $("travelStatus").textContent=near?"Board the cruise liner here. Your active vehicle travels with you.":"Depart from "+port.name+" terminal. Stop on the terminal apron to board.";
   $("takeFerry").disabled=$("takeFlight").disabled=!near;
   updateSailingOptions();
   $("portRoute").hidden=near;
 }
 function updateSailingOptions(){
   const port=departureLand(),naralRoute=port.id==="naral"||$("travelTo").value==="naral";
+  $("takeFerry").textContent="Board cruise ship";
+  $("takeFerry").hidden=naralRoute;
+  $("takeCruise").textContent="Board Konkan Star";
   for(const id of ["takeCruise","takeLaunch"]){
     $(id).hidden=!naralRoute;$(id).disabled=$("takeFerry").disabled;
   }
@@ -1683,7 +1686,9 @@ function updateSailingOptions(){
     const from=WorldManager.lands.find(l=>l.id===ticket.from),to=WorldManager.lands.find(l=>l.id===ticket.to);
     $("travelStatus").textContent="Ticket: "+from.name+" → "+to.name+". Board on foot at the yellow mark beside the plane.";
   }else if(!naralRoute&&atBoardingPoint(port)){
-    $("travelStatus").textContent="Plane fare "+money(fare)+" · Available "+money(S.cash+run)+". Buy a ticket, then walk to the plane.";
+    $("travelStatus").textContent="Cruise voyage or flight ("+money(fare)+") · Available "+money(S.cash+run)+".";
+  }else if(naralRoute&&atBoardingPoint(port)){
+    $("travelStatus").textContent="Board Konkan Star cruise liner or the fast Naral passenger launch.";
   }
 }
 $("travelTo").onchange=updateSailingOptions;
@@ -1691,40 +1696,192 @@ $("portRoute").onclick=()=>{
   const id="port-"+departureLand().id;
   if(roadbook.select(id)){saveRoute();setMapOpen(false)}
 };
-let crossing=null;
+let crossing=null,cruiseAudio=null;
+function stopCruiseAudio(){
+  if(!cruiseAudio)return;
+  const {gain,noise}=cruiseAudio;
+  cruiseAudio=null;
+  try{
+    if(AC){
+      gain.gain.setTargetAtTime(0,AC.currentTime,.25);
+      setTimeout(()=>{try{noise.stop();noise.disconnect();gain.disconnect()}catch(e){}},450);
+    }else{noise.stop()}
+  }catch(e){}
+}
+function playShipHorn(blasts=1){
+  if(!S.soundEnabled||S.volume<=0)return;
+  snd();if(!AC)return;
+  if(AC.state==="suspended")AC.resume().catch(()=>{});
+  const now=AC.currentTime;
+  for(let b=0;b<blasts;b++){
+    const start=now+b*1.55,dur=b===0?1.15:.95;
+    const master=AC.createGain();
+    const filter=AC.createBiquadFilter();filter.type="lowpass";filter.frequency.value=420;filter.Q.value=1.1;
+    master.gain.setValueAtTime(0.0001,start);
+    master.gain.linearRampToValueAtTime(S.volume*0.18,start+0.16);
+    master.gain.setValueAtTime(S.volume*0.16,start+dur-0.25);
+    master.gain.exponentialRampToValueAtTime(0.0001,start+dur+0.25);
+    filter.connect(master);master.connect(AC.destination);
+    for(const [freq,type,detune] of [[73.4,"sawtooth",-6],[110,"sawtooth",4],[146.8,"triangle",0]]){
+      const o=AC.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=detune;
+      o.connect(filter);o.start(start);o.stop(start+dur+0.3);
+    }
+  }
+}
+function startOceanAmbience(){
+  stopCruiseAudio();
+  if(!S.soundEnabled||S.volume<=0)return;
+  snd();if(!AC)return;
+  if(AC.state==="suspended")AC.resume().catch(()=>{});
+  try{
+    const len=AC.sampleRate*3,buf=AC.createBuffer(1,len,AC.sampleRate),data=buf.getChannelData(0);
+    let last=0;
+    for(let i=0;i<len;i++){const white=Math.random()*2-1;data[i]=(last+0.025*white)/1.025;last=data[i];data[i]*=3.2}
+    const noise=AC.createBufferSource();noise.buffer=buf;noise.loop=true;
+    const filter=AC.createBiquadFilter();filter.type="lowpass";filter.frequency.value=260;
+    const gain=AC.createGain();gain.gain.setValueAtTime(0.0001,AC.currentTime);
+    gain.gain.setTargetAtTime(S.volume*0.16,AC.currentTime,0.9);
+    noise.connect(filter);filter.connect(gain);gain.connect(AC.destination);noise.start();
+    cruiseAudio={noise,filter,gain};
+  }catch(e){cruiseAudio=null}
+}
+function setCruiseCam(index){
+  if(!crossing?.vessel)return;
+  const count=crossing.vessel.cameraViews.length;
+  crossing.camIndex=((index%count)+count)%count;
+  crossing.orbitYaw=0;crossing.orbitPitch=0.12;
+  document.querySelectorAll("[data-cruise-cam]").forEach(btn=>{
+    const active=Number(btn.dataset.cruiseCam)===crossing.camIndex;
+    btn.setAttribute("aria-pressed",String(active));
+  });
+}
+function updateCruiseCamLabels(vessel){
+  vessel.cameraViews.forEach((v,i)=>{
+    const btn=document.querySelector('[data-cruise-cam="'+i+'"]');
+    if(btn)btn.textContent=v.label;
+  });
+}
 function islandTransfer(service){
   const port=departureLand(),to=WorldManager.lands.find(l=>l.id===$("travelTo").value&&l.dock);
   if(crossing||state!=="play"||!to||to===port||boarding||!atBoardingPoint(port))return;
   const naralRoute=port.id==="naral"||to.id==="naral";
-  if((service==="Cruise ship"||service==="Passenger launch")&&!naralRoute)return;
-  const seaLane=l=>l.id==="metro"?[{x:1480,z:0},{x:1550,z:-390},{x:2290,z:-480},{x:4730,z:-480}]:[{x:4730,z:l.port.z}];
-  const stops=[port.port,...seaLane(port),...seaLane(to).reverse(),to.port];
+  const isLaunch=service==="Passenger launch";
+  if(isLaunch&&!naralRoute)return;
+  const shipName=isLaunch?"Naral Express":(naralRoute?"Konkan Star":(to.id==="beacon"?"Monsoon Pearl":"Arabian Crest"));
+  const accent=isLaunch?0xdf782f:shipName==="Monsoon Pearl"?0x2f8f9d:shipName==="Arabian Crest"?0xd99b26:0xdf782f;
+  const hullColor=shipName==="Monsoon Pearl"?0x1b465c:0x16344a;
+  const seaOffset=l=>({x:l.port.x+(isLaunch?46:82),z:l.port.z+(l.id==="naral"?10:20)});
+  const seaLane=l=>l.id==="metro"?[{x:1520,z:0},{x:1640,z:-420},{x:2340,z:-520},{x:4730,z:-520}]:[{x:4730,z:l.port.z+20}];
+  const rawStops=[seaOffset(port),...seaLane(port),...seaLane(to).reverse(),seaOffset(to)];
+  const points3=[];
+  for(const p of rawStops){
+    const prev=points3[points3.length-1];
+    if(!prev||Math.hypot(p.x-prev.x,p.z-prev.z)>40)points3.push(new THREE.Vector3(p.x,0,p.z));
+  }
+  const route=new THREE.CatmullRomCurve3(points3,false,"centripetal",0.35);
   const path=new THREE.CurvePath();
-  for(let i=1;i<stops.length;i++)path.add(new THREE.LineCurve(new THREE.Vector2(stops[i-1].x,stops[i-1].z),new THREE.Vector2(stops[i].x,stops[i].z)));
-  crossing={service,to,path,elapsed:0,duration:({"Ferry":6,"Cruise ship":9,"Passenger launch":4})[service]};
-  regionalMap=true;$("mapScale").disabled=true;$("closeMap").disabled=true;
-  $("islandTravel").open=true;$("travelTo").disabled=true;$("takeFerry").disabled=$("takeFlight").disabled=true;
-  $("takeCruise").disabled=$("takeLaunch").disabled=true;
-  clearDriveInput();
+  for(let i=1;i<rawStops.length;i++)path.add(new THREE.LineCurve(new THREE.Vector2(rawStops[i-1].x,rawStops[i-1].z),new THREE.Vector2(rawStops[i].x,rawStops[i].z)));
+  const vessel=window.createCruiseShip(THREE,{kind:isLaunch?"launch":"cruise",name:shipName,accent,hullColor,scale:isLaunch?1:0.72});
+  vessel.ship.position.copy(points3[0]);
+  const startTan=route.getTangent(0);
+  vessel.ship.rotation.y=Math.atan2(-startTan.x,-startTan.z);
+  sc.add(vessel.ship);
+  if(port.cruiseBerth)port.cruiseBerth.ship.visible=false;
+  if(to.cruiseBerth)to.cruiseBerth.ship.visible=false;
+  const duration=isLaunch?12:18;
+  const routeLength=route.getLength();
+  crossing={service,shipName,from:port,to,path,route,routeLength,vessel,elapsed:0,duration,camIndex:0,orbitYaw:0,orbitPitch:0.12,arrivalHorn:false,lastYaw:vessel.ship.rotation.y};
+  setMapOpen(false);
+  clearDriveInput();silenceEngine();state="cruise";
+  for(const id of ["hud","menuButton","miniButton","padL","padR","worldHint","interactButton","runButton","navHint"])$(id).classList.add("hide");
+  $("cruiseShipName").textContent=shipName.toUpperCase();
+  $("cruisePhase").textContent="Boarding · Departing "+port.name;
+  $("cruiseMeta").textContent=(routeLength/1852).toFixed(1)+" nm to "+to.name;
+  $("cruiseFill").style.width="0%";
+  updateCruiseCamLabels(vessel);setCruiseCam(0);
+  $("cruiseHud").classList.remove("hide");
+  playShipHorn(isLaunch?1:2);startOceanAmbience();
 }
-function advanceCrossing(dt){
-  const trip=crossing;trip.elapsed+=dt;
-  const progress=Math.min(1,trip.elapsed/trip.duration);
-  $("travelStatus").textContent=trip.service+" to "+trip.to.name+" · "+Math.round(progress*100)+"%";
-  if(progress<1)return;
-  const {to,service}=trip;crossing=null;
+function easeCruise(t){
+  return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+}
+function finishCrossing(){
+  if(!crossing)return;
+  const {to,from,shipName,vessel}=crossing;crossing=null;
+  stopCruiseAudio();
+  sc.remove(vessel.ship);vessel.dispose();
+  if(from.cruiseBerth)from.cruiseBerth.ship.visible=true;
+  if(to.cruiseBerth)to.cruiseBerth.ship.visible=true;
+  $("cruiseHud").classList.add("hide");
   $("closeMap").disabled=$("mapScale").disabled=$("travelTo").disabled=false;
-  roadbook.clear();saveRoute();roadbook=null;selectedRoute=null;
+  if(roadbook){roadbook.clear();saveRoute()}
+  roadbook=null;selectedRoute=null;
   P.x=to.port.x;P.z=to.port.z;P.y=0;P.v=0;P.ang=-Math.PI/2;P.garageFloor=0;P.ramp=null;
   if(P.onFoot)P.footYaw=P.ang;
   curTurn=0;clearTrafficContactPairs();
   T.forEach(t=>{if(t.taken)return;t.active=false;t.retry=0;t.m.visible=false});
-  WorldManager.activeCity=null;loadRoadbook();setMapOpen(false);
-  toast(service+" arrived at "+to.name);
+  WorldManager.activeCity=null;loadRoadbook();
+  state="play";showDriveUI();
+  toast("Arrived at "+to.name+" aboard "+shipName);
 }
+function advanceCrossing(dt){
+  const trip=crossing;trip.elapsed+=dt;
+  const rawProgress=Math.min(1,trip.elapsed/trip.duration);
+  const eased=easeCruise(rawProgress);
+  const speedFactor=Math.min(1,Math.sin(rawProgress*Math.PI)*1.6);
+  const pos=trip.route.getPoint(eased);
+  const tan=trip.route.getTangent(eased);
+  const targetYaw=Math.atan2(-tan.x,-tan.z);
+  let deltaYaw=targetYaw-trip.lastYaw;
+  while(deltaYaw>Math.PI)deltaYaw-=Math.PI*2;
+  while(deltaYaw<-Math.PI)deltaYaw+=Math.PI*2;
+  trip.lastYaw+=deltaYaw*Math.min(1,dt*3.2);
+  const ship=trip.vessel.ship;
+  ship.position.copy(pos);
+  ship.rotation.y=trip.lastYaw;
+  trip.vessel.update(dt,trip.elapsed,speedFactor,0.22);
+  if(cruiseAudio&&AC){
+    cruiseAudio.filter.frequency.setTargetAtTime(190+speedFactor*240,AC.currentTime,0.3);
+    cruiseAudio.gain.gain.setTargetAtTime(S.soundEnabled?S.volume*(0.08+0.12*speedFactor):0,AC.currentTime,0.25);
+  }
+  if(!trip.arrivalHorn&&rawProgress>0.82){trip.arrivalHorn=true;playShipHorn(1)}
+  // Move player coordinate with ship so world streaming keeps the coastline & ocean loaded
+  P.x=pos.x;P.z=pos.z;P.y=0;
+  // Camera placement for the active cruise view
+  const view=trip.vessel.cameraViews[trip.camIndex]||trip.vessel.cameraViews[0];
+  const sScale=ship.scale.x;
+  let camLocal,lookLocal;
+  if(trip.camIndex===0){
+    const baseDist=Math.hypot(view.offset[0],view.offset[2])*sScale;
+    const baseAng=Math.atan2(view.offset[0],view.offset[2]);
+    const autoSwing=Math.sin(trip.elapsed*0.18)*0.22;
+    const yaw=baseAng+trip.orbitYaw+autoSwing;
+    const h=view.offset[1]*sScale*(0.9+trip.orbitPitch*1.6);
+    camLocal=new THREE.Vector3(Math.sin(yaw)*baseDist,Math.max(4,h),Math.cos(yaw)*baseDist);
+    lookLocal=new THREE.Vector3(view.look[0]*sScale,view.look[1]*sScale,view.look[2]*sScale);
+  }else{
+    camLocal=new THREE.Vector3(view.offset[0]*sScale,view.offset[1]*sScale,view.offset[2]*sScale);
+    lookLocal=new THREE.Vector3(view.look[0]*sScale,view.look[1]*sScale,view.look[2]*sScale);
+  }
+  const worldCam=camLocal.applyAxisAngle(new THREE.Vector3(0,1,0),ship.rotation.y).add(pos);
+  const worldLook=lookLocal.applyAxisAngle(new THREE.Vector3(0,1,0),ship.rotation.y).add(pos);
+  cam.position.copy(worldCam);
+  cam.lookAt(worldLook);
+  cam.fov=trip.camIndex===0?56:64;cam.updateProjectionMatrix();
+  const phaseLabel=rawProgress<0.12?"Boarding · Departure horn":rawProgress<0.28?"Leaving "+trip.from.name:rawProgress<0.76?"Open sea cruise":rawProgress<0.92?"Approaching "+trip.to.name:"Docking at "+trip.to.name;
+  const remainingNm=((1-eased)*trip.routeLength/1852).toFixed(1);
+  $("cruisePhase").textContent=phaseLabel;
+  $("cruiseMeta").textContent=trip.to.name+" · "+remainingNm+" nm remaining · "+Math.round(rawProgress*100)+"%";
+  $("cruiseFill").style.width=Math.round(rawProgress*100)+"%";
+  if(rawProgress>=1)finishCrossing();
+}
+document.querySelectorAll("[data-cruise-cam]").forEach(btn=>{
+  btn.onclick=()=>setCruiseCam(Number(btn.dataset.cruiseCam));
+});
+$("cruiseSkip").onclick=finishCrossing;
 $("takeCruise").onclick=()=>islandTransfer("Cruise ship");
 $("takeLaunch").onclick=()=>islandTransfer("Passenger launch");
-$("takeFerry").onclick=()=>islandTransfer("Ferry");
+$("takeFerry").onclick=()=>islandTransfer("Cruise ship");
 let flight=null;
 function airfare(from,to){return Math.ceil(Math.hypot(from.port.x-to.port.x,from.port.z-to.port.z)/600)*10}
 function ticketOrigin(){return S.planeTicket&&WorldManager.lands.find(l=>l.id===S.planeTicket.from&&l.gate)}
@@ -1812,8 +1969,8 @@ $("mapScale").onclick=()=>{regionalMap=!regionalMap;$("mapScale").textContent=re
  $("interactButton").onclick=tryInteract;
   const runButton=$("runButton"),startJog=e=>{e.preventDefault();K.sprint=1;runButton.classList.add("on");if(e.pointerId!==undefined)runButton.setPointerCapture(e.pointerId)},stopJog=e=>{if(e)e.preventDefault();K.sprint=0;runButton.classList.remove("on")};runButton.addEventListener("pointerdown",startJog);["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,stopJog));
  R.domElement.addEventListener("contextmenu",e=>e.preventDefault());
- R.domElement.addEventListener("pointerdown",e=>{if(state!=="play"||e.target!==R.domElement)return;lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId);e.preventDefault()});
- R.domElement.addEventListener("pointermove",e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const dx=e.clientX-lookDrag.x,dy=e.clientY-lookDrag.y;lookDrag.x=e.clientX;lookDrag.y=e.clientY;if(P.onFoot){P.footYaw-=dx*.008;P.footPitch=clamp(P.footPitch-dy*.004,.04,.72)}else driveCamOrbit=clamp(driveCamOrbit-dx*.008,-Math.PI*2,Math.PI*2)});
+ R.domElement.addEventListener("pointerdown",e=>{if((state!=="play"&&state!=="cruise")||e.target!==R.domElement)return;lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId);e.preventDefault()});
+ R.domElement.addEventListener("pointermove",e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const dx=e.clientX-lookDrag.x,dy=e.clientY-lookDrag.y;lookDrag.x=e.clientX;lookDrag.y=e.clientY;if(state==="cruise"&&crossing){crossing.orbitYaw-=dx*.008;crossing.orbitPitch=clamp(crossing.orbitPitch+dy*.003,-.08,.65)}else if(P.onFoot){P.footYaw-=dx*.008;P.footPitch=clamp(P.footPitch-dy*.004,.04,.72)}else driveCamOrbit=clamp(driveCamOrbit-dx*.008,-Math.PI*2,Math.PI*2)});
  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>R.domElement.addEventListener(ev,()=>{lookDrag=null}));
 
 /* ---------- input ---------- */
@@ -1831,7 +1988,8 @@ $("cameraButton").onclick=cycleCamera;$("cameraButton").textContent=S.driveView+
 addEventListener("keydown",e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.key.toLowerCase(),mapOpen=!$("mapOv").classList.contains("hide");
-  if(key==="escape"){e.preventDefault();if(!e.repeat){if(mapOpen)setMapOpen(false);else togglePause()}return}
+  if(key==="escape"){e.preventDefault();if(!e.repeat){if(mapOpen)setMapOpen(false);else if(state==="cruise")finishCrossing();else togglePause()}return}
+  if(state==="cruise"&&key==="c"&&!e.repeat){setCruiseCam((crossing?.camIndex||0)+1);return}
   if(state!=="play")return;
   if(key==="m"&&!e.target.closest("input,textarea,select")){e.preventDefault();if(!e.repeat)toggleMap();return}
   if(mapOpen)return;
@@ -2131,6 +2289,7 @@ function world(dt){
   home.group.visible=freeWorld&&Math.hypot(P.x-home.x,P.z-home.z)<620;home.roof.visible=!home.inside(P.x,P.z);
   playerAvatar.group.visible=(P.onFoot||!!boarding||isTwoWheeler())&&(state==="play"||state==="paused");
   if(flight)playerAvatar.group.visible=flight.time<=1.4;
+  if(state==="cruise"){P.car.visible=false;showroomShadow.visible=false;playerAvatar.group.visible=false}
   if(playerAvatar.group.visible&&!boarding&&!flight){playerAvatar.group.position.set(P.x,P.y+(P.v>.1?Math.abs(Math.sin(P.walkPhase*2))*.035:0),P.z);playerAvatar.group.rotation.y=-P.ang}
 
   if(!P.onFoot&&!boarding&&isTwoWheeler()){
@@ -2142,6 +2301,7 @@ function world(dt){
   const shadowPose=freeWorld&&P.onFoot&&P.parked?P.parked:P;
   showroomShadow.position.set(shadowPose.x,shadowPose.y+.18,shadowPose.z);
   showroomShadow.rotation.set(-Math.PI/2,0,-shadowPose.ang);
+  if(WorldManager.lands)WorldManager.lands.forEach(l=>{if(l.cruiseBerth&&l.cruiseBerth.ship.visible)l.cruiseBerth.update(dt,performance.now()*.001,0,.12)});
    T.forEach(t=>{if(t.taken)return;t.m.visible=(state==="play"||state==="paused")&&t.active;t.m.position.set(t.x,0,t.z);t.m.rotation.y=-t.ang});
   PLACES.forEach(p=>{
     const visible=freeWorld&&p.bounds.distanceToPoint(cam.position)<sc.fog.far+32;
